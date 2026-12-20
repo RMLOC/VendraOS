@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VENDRA OS — PDV &amp; Assistência</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { color-scheme: light; }
+    body {
+      background-color: #F4F6FA;
+      color: #0F172A;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 80mm;
+        background: #fff;
+        color: #000;
+        padding: 4mm;
+      }
+      #print-area.w-58 { width: 58mm; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Tela de Login Obrigatória -->
+  <div id="login-overlay" class="fixed inset-0 z-50 bg-[#0F172A]/95 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-7">
+      <div class="flex items-center justify-center gap-3 mb-6">
+        <svg class="w-10 h-10" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="vendraGradLogin" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#2563EB"/>
+              <stop offset="1" stop-color="#06B6D4"/>
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" rx="12" fill="url(#vendraGradLogin)"/>
+          <path d="M11 12L18.5 28L29 12" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="29" cy="12" r="2.5" fill="#A5F3FC"/>
+        </svg>
+        <div>
+          <div class="text-2xl font-extrabold tracking-tight text-slate-900">VENDRA <span class="text-cyan-500">OS</span></div>
+          <div class="text-xs text-slate-500 font-medium">Acesso Restrito ao Sistema</div>
+        </div>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Usuário</label>
+          <select id="login-user" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Senha / PIN</label>
+          <input id="login-pass" type="password" inputmode="numeric" placeholder="Digite sua senha" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+        </div>
+        <div id="login-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition shadow-sm">
+          Entrar no VENDRA OS
+        </button>
+      </form>
+
+      <div class="mt-5 pt-4 border-t border-slate-100 text-[11px] text-slate-500 text-center space-y-1">
+        <div>Senhas padrão de teste:</div>
+        <div class="tabular-nums font-medium text-slate-600">Admin: <b>1234</b> &bull; Técnico: <b>2222</b> &bull; Vendedor: <b>3333</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Layout Principal -->
+  <div class="flex flex-1 min-h-screen">
+    <!-- Sidebar Desktop -->
+    <aside class="hidden md:flex md:w-64 bg-white border-r border-slate-200 flex-col justify-between p-4 sticky top-0 h-screen">
+      <div>
+        <div class="flex items-center gap-2.5 px-2 mb-7">
+          <svg class="w-9 h-9 shrink-0" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="vendraGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#2563EB"/>
+                <stop offset="1" stop-color="#06B6D4"/>
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" rx="11" fill="url(#vendraGrad)"/>
+            <path d="M11 12L18.5 28L29 12" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="29" cy="12" r="2.5" fill="#A5F3FC"/>
+          </svg>
+          <div class="leading-tight">
+            <div class="text-lg font-extrabold tracking-tight text-slate-900">VENDRA <span class="text-cyan-500">OS</span></div>
+            <div id="sidebar-store-name" class="text-[11px] text-slate-400 font-medium truncate max-w-[140px]">Sua Assistência</div>
+          </div>
+        </div>
+        <nav id="desktop-nav" class="space-y-1"></nav>
+      </div>
+
+      <div class="border-t border-slate-100 pt-3 space-y-2">
+        <div class="flex items-center justify-between px-2">
+          <div class="min-w-0">
+            <div id="current-user-name" class="text-xs font-bold text-slate-800 truncate">—</div>
+            <div id="current-user-role" class="text-[11px] text-cyan-600 font-semibold">—</div>
+          </div>
+          <button onclick="logout()" class="text-xs font-semibold text-slate-500 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50 transition">Sair</button>
+        </div>
+        <div id="backup-status" class="px-2 text-[10px] text-slate-400 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span>Offline-First ativo</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 flex flex-col min-w-0 pb-20 md:pb-6">
+      <header class="bg-white/90 backdrop-blur border-b border-slate-200 px-4 md:px-7 py-3.5 flex items-center justify-between sticky top-0 z-20">
+        <div>
+          <h1 id="page-title" class="text-lg md:text-xl font-extrabold text-slate-900">Dashboard</h1>
+          <p id="page-subtitle" class="text-xs text-slate-500">Resumo operacional do dia</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="navigate('pdv')" class="hidden sm:inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
+            + PDV Rápido
+          </button>
+          <button onclick="openOSModal()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+            + Nova OS
+          </button>
+        </div>
+      </header>
+
+      <div id="app-content" class="p-4 md:p-7 flex-1 max-w-7xl w-full mx-auto"></div>
+    </main>
+  </div>
+
+  <!-- Navegação Inferior Mobile -->
+  <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex justify-around py-2 px-1 z-30"></nav>
+
+  <!-- Modal Genérico -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
+    <div id="modal-box" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] overflow-y-auto p-5 md:p-6"></div>
+  </div>
+
+  <!-- Área Oculta de Impressão -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- Toast -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[60] space-y-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL, SEGURANÇA (SHA-256) & UTILITÁRIOS
+    // =========================================================================
+    const STORAGE_KEY = 'vendra_os_state_v2';
+    let currentRoute = 'dashboard';
+    let stockTab = 'Todos';
+    let receiptWidth = '80mm';
+    let currentUser = null;
+    let pdvCart = [];
+    let pdvSearch = '';
+    let pdvDiscount = 0;
+    let pdvPayment = 'PIX';
+    let pdvCashGiven = 0;
+    let lastCompletedSale = null;
+    let clientSearch = '';
+    let showInactiveClients = false;
+
+    async function hashPass(plain) {
+      const str = String(plain);
+      if (window.crypto && window.crypto.subtle) {
+        try {
+          const enc = new TextEncoder().encode(str);
+          const buf = await crypto.subtle.digest('SHA-256', enc);
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        } catch (e) {
+          console.warn('crypto.subtle indisponível neste contexto, usando fallback:', e);
+        }
+      }
+      // Fallback para quando o arquivo é aberto localmente via file://
+      const known = {
+        '1234': '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4',
+        '2222': 'edee29f882543b956620b26d0ee0e7e950399b1c4222f5de05e06425b4c995e9',
+        '3333': '318aee3fed8c9d040d35a7fc1fa776fb31303833aa2de885354ddf3d44d8fb69'
+      };
+      if (known[str]) return known[str];
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'local-' + (h >>> 0).toString(16);
+    }
+
+    const defaultState = {
+      store: {
+        name: 'VENDRA Tech & Assistência',
+        doc: '00.000.000/0001-00',
+        phone: '(87) 99999-0000',
+        address: 'Centro — Marcolândia, PE'
+      },
+      users: [
+        { id: 'u1', name: 'Administrador', role: 'Administrador', passHash: '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4', blocked: false }, // 1234
+        { id: 'u2', name: 'Técnico Bancada', role: 'Técnico', passHash: 'edee29f882543b956620b26d0ee0e7e950399b1c4222f5de05e06425b4c995e9', blocked: false }, // 2222
+        { id: 'u3', name: 'Vendedor Balcão', role: 'Vendedor', passHash: '318aee3fed8c9d040d35a7fc1fa776fb31303833aa2de885354ddf3d44d8fb69', blocked: false } // 3333
+      ],
+      clients: [
+        { id: 'c1', name: 'Cliente Balcão', firstName: 'Cliente', lastName: 'Balcão', phone: '', doc: '', birthDate: '' },
+        { id: 'c2', name: 'Carlos Mendes', firstName: 'Carlos', lastName: 'Mendes', phone: '(87) 99811-2233', doc: '123.456.789-00', birthDate: '1992-05-14' }
+      ],
+      items: [
+        { id: 'i1', type: 'Produto', sku: '789100012345', name: 'Cabo USB-C Turbo 2m', compat: 'Universal', location: 'Vitrine A1', cost: 12, price: 35, stock: 18, minStock: 5 },
+        { id: 'i2', type: 'Peça', sku: '789200054321', name: 'Tela Frontal iPhone 11 Incell', compat: 'iPhone 11', location: 'Gaveta B2', cost: 95, price: 240, stock: 3, minStock: 2 },
+        { id: 'i3', type: 'Serviço', sku: 'SRV-101', name: 'Troca de Tela Smartphone', compat: 'Linha Android / iOS', location: '', cost: 0, price: 120, stock: 999, minStock: 0 }
+      ],
+      orders: [
+        {
+          id: 'os-1001',
+          number: 1001,
+          clientId: 'c2',
+          clientName: 'Carlos Mendes',
+          clientPhone: '(87) 99811-2233',
+          brand: 'Apple',
+          device: 'iPhone 11',
+          serial: '356789012345678',
+          techName: 'Técnico Bancada',
+          laborCost: 120,
+          budgetStatus: 'Aprovado',
+          defect: 'Tela trincada após queda',
+          report: 'Display substituído e testado.',
+          devicePin: '',
+          devicePattern: '',
+          checklist: { liga: true, tela: false, som: true, bateria: true, carregador: false, avarias: true },
+          items: [{ id: 'i2', name: 'Tela Frontal iPhone 11 Incell', qty: 1, price: 240 }],
+          warrantyDays: 90,
+          status: 'Em Bancada',
+          createdAt: new Date().toISOString(),
+          paid: false
+        }
+      ],
+      sales: [],
+      expenses: [],
+      movements: [],
+      backupHistory: [],
+      backupConfig: {
+        enabled: true,
+        times: ['12:00', '17:00'],
+        onSale: false,
+        lastSyncAt: null,
+        lastSlotKey: null,
+        pendingSync: false
+      },
+      auditLogs: [],
+      nextOrderNumber: 1002,
+      nextSaleNumber: 5001
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(defaultState), ...parsed };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function ensureStateExtensions() {
+      if (!Array.isArray(state.users) || !state.users.length) state.users = structuredClone(defaultState.users);
+      if (!Array.isArray(state.clients)) state.clients = structuredClone(defaultState.clients);
+      if (!Array.isArray(state.items)) state.items = structuredClone(defaultState.items);
+      if (!Array.isArray(state.orders)) state.orders = [];
+      if (!Array.isArray(state.sales)) state.sales = [];
+      if (!Array.isArray(state.expenses)) state.expenses = [];
+      if (!Array.isArray(state.movements)) state.movements = [];
+      if (!Array.isArray(state.backupHistory)) state.backupHistory = [];
+      if (!state.backupConfig || typeof state.backupConfig !== 'object') {
+        state.backupConfig = structuredClone(defaultState.backupConfig);
+      }
+      if (!Array.isArray(state.backupConfig.times) || !state.backupConfig.times.length) {
+        state.backupConfig.times = ['12:00', '17:00'];
+      }
+      if (!Array.isArray(state.auditLogs)) state.auditLogs = [];
+      if (!state.store) state.store = structuredClone(defaultState.store);
+    }
+    function updateSyncBadge() {
+      const st = document.getElementById('backup-status');
+      if (!st) return;
+      if (!navigator.onLine) {
+        st.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Offline (salvo local)</span>`;
+      } else if (state.backupConfig?.pendingSync) {
+        st.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Backup pendente</span>`;
+      } else {
+        const hora = state.backupConfig?.lastSyncAt
+          ? new Date(state.backupConfig.lastSyncAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+          : new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        st.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Local • Sync ${hora}</span>`;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateSyncBadge();
+      } catch (e) {
+        toast('Erro ao salvar dados localmente.', 'error');
+      }
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function fmtBRL(v) {
+      return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function getClient(id) {
+      return state.clients.find(c => c.id === id) || { id: '', name: 'Cliente Balcão', phone: '' };
+    }
+
+    function logMovement(itemId, itemName, type, qty, note) {
+      state.movements.unshift({ id: 'm-' + Date.now() + Math.random().toString(16).slice(2, 6), date: new Date().toISOString(), itemId, itemName, type, qty, note });
+      if (state.movements.length > 200) state.movements.length = 200;
+    }
+
+    function copyText(text, okMsg = 'Copiado!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        toast(okMsg, 'success');
+      } catch {
+        toast('Não foi possível copiar.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function toast(msg, type = 'info') {
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        info: 'bg-slate-900 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      const box = document.getElementById('toast-container');
+      if (box) {
+        box.appendChild(el);
+        setTimeout(() => el.remove(), 3000);
+      }
+    }
+
+    function openModal(html) {
+      document.getElementById('modal-box').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    async function sendCloudBackup(silent = true, reason = 'Manual') {
+      if (!navigator.onLine) {
+        state.backupConfig.pendingSync = true;
+        saveState();
+        if (!silent) toast('Sem internet. O backup foi marcado como pendente e subirá quando voltar.', 'warning');
+        return false;
+      }
+      try {
+        const jsonStr = JSON.stringify(state);
+        const integrityBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(jsonStr));
+        const checksum = Array.from(new Uint8Array(integrityBuf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+
+        const res = await fetch('/api/backup', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Vendra-Role': currentUser?.role || 'Sistema'
+          },
+          body: JSON.stringify({
+            storeId: 'default',
+            reason,
+            checksum,
+            data: state
+          })
+        });
+        if (!res.ok) throw new Error('Falha HTTP ' + res.status);
+        state.backupConfig.lastSyncAt = new Date().toISOString();
+        state.backupConfig.pendingSync = false;
+        state.backupHistory.unshift({ id: 'bkp-' + Date.now(), date: new Date().toISOString(), type: `Nuvem (${reason})`, checksum, status: 'Enviado' });
+        logAudit('Backup Nuvem', `Snapshot enviado (${reason} • SHA-256: ${checksum})`);
+        saveState();
+        if (!silent) toast('Backup enviado para o Vercel com sucesso!', 'success');
+        if (currentRoute === 'config') renderConfig();
+        return true;
+      } catch {
+        state.backupConfig.pendingSync = true;
+        state.backupHistory.unshift({ id: 'bkp-' + Date.now(), date: new Date().toISOString(), type: `Nuvem (${reason})`, checksum: '—', status: 'Pendente / Offline' });
+        saveState();
+        if (!silent) toast('Não foi possível conectar ao /api/backup agora. Ficará pendente para reenvio.', 'warning');
+        if (currentRoute === 'config') renderConfig();
+        return false;
+      }
+    }
+
+    function openAdminConfirmModal(title, desc, onConfirm) {
+      if (!currentUser || currentUser.role !== 'Administrador') {
+        toast('Apenas o Administrador pode executar esta ação de backup.', 'error');
+        return;
+      }
+      openModal(`
+        <h3 class="text-base font-extrabold text-slate-900 mb-2">${esc(title)}</h3>
+        <p class="text-xs text-slate-500 mb-4">${esc(desc)}</p>
+        <div class="space-y-3 text-xs">
+          <input id="adm-confirm-pass" type="password" placeholder="Confirme a senha do Administrador" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Cancelar</button>
+            <button id="adm-confirm-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold">Confirmar</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('adm-confirm-btn').onclick = async () => {
+        const pass = document.getElementById('adm-confirm-pass').value;
+        const hash = await hashPass(pass);
+        if (hash !== currentUser.passHash) {
+          toast('Senha do Administrador incorreta.', 'error');
+          return;
+        }
+        closeModal();
+        onConfirm();
+      };
+    }
+
+    function checkScheduledBackup() {
+      if (!state.backupConfig?.enabled) return;
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const currentHHMM = `${hh}:${mm}`;
+      const todayKey = `${now.toISOString().slice(0, 10)}_${currentHHMM}`;
+
+      if ((state.backupConfig.times || []).includes(currentHHMM) && state.backupConfig.lastSlotKey !== todayKey) {
+        state.backupConfig.lastSlotKey = todayKey;
+        saveState();
+        sendCloudBackup(true, `Agendado ${currentHHMM}`);
+      }
+    }
+
+    setInterval(checkScheduledBackup, 30000);
+    window.addEventListener('online', () => {
+      updateSyncBadge();
+      if (state.backupConfig?.pendingSync) {
+        sendCloudBackup(true, 'Reenvio Online');
+      }
+    });
+    window.addEventListener('offline', updateSyncBadge);
+
+    function logAudit(action, detail = '') {
+      state.auditLogs.unshift({
+        id: 'aud-' + Date.now() + Math.random().toString(16).slice(2, 5),
+        date: new Date().toISOString(),
+        user: currentUser?.name || 'Sistema',
+        action,
+        detail
+      });
+      if (state.auditLogs.length > 200) state.auditLogs.length = 200;
+    }
+
+    function getClientMetrics(c) {
+      const cSales = state.sales.filter(s => !s.canceled && s.clientId === c.id);
+      const cOrders = state.orders.filter(o => o.clientId === c.id || (o.clientName && o.clientName.toLowerCase() === (c.name || '').toLowerCase()));
+      const spentSales = cSales.reduce((a, b) => a + Number(b.total || 0), 0);
+      const spentOrders = cOrders.filter(o => o.paid).reduce((a, o) => a + (o.items || []).reduce((x, y) => x + y.qty * y.price, 0) + Number(o.laborCost || 0), 0);
+      const pending = cOrders.filter(o => !o.paid && o.status !== 'Cancelada').reduce((a, o) => a + (o.items || []).reduce((x, y) => x + y.qty * y.price, 0) + Number(o.laborCost || 0), 0);
+      return { cSales, cOrders, spent: spentSales + spentOrders, pending };
+    }
+
+    function renderClientes() {
+      const q = clientSearch.trim().toLowerCase();
+      const list = state.clients.filter(c => {
+        if (!showInactiveClients && c.inactive) return false;
+        if (!q) return true;
+        return (c.name || '').toLowerCase().includes(q)
+          || (c.phone || '').toLowerCase().includes(q)
+          || (c.doc || '').toLowerCase().includes(q);
+      });
+
+      document.getElementById('app-content').innerHTML = `
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 mb-5 text-xs">
+          <h3 class="font-bold text-slate-900 mb-3 text-sm">Novo Cliente</h3>
+          <div class="grid sm:grid-cols-3 gap-3">
+            <div>
+              <label class="font-semibold text-slate-600 block mb-1">1. Nome *</label>
+              <input id="cli-first" oninput="updateClientFormSteps()" placeholder="Nome" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div id="step-last" class="hidden opacity-0 translate-y-2 transition-all duration-300">
+              <label class="font-semibold text-slate-600 block mb-1">2. Sobrenome *</label>
+              <input id="cli-last" oninput="updateClientFormSteps()" placeholder="Sobrenome" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div id="step-phone" class="hidden opacity-0 translate-y-2 transition-all duration-300">
+              <label class="font-semibold text-slate-600 block mb-1">3. Telefone / WhatsApp</label>
+              <input id="cli-phone" oninput="updateClientFormSteps()" placeholder="(87) 99999-0000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div id="step-doc" class="hidden opacity-0 translate-y-2 transition-all duration-300">
+              <label class="font-semibold text-slate-600 block mb-1">4. CPF ou CNPJ</label>
+              <input id="cli-doc" oninput="updateClientFormSteps()" placeholder="000.000.000-00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div id="step-birth" class="hidden opacity-0 translate-y-2 transition-all duration-300">
+              <label class="font-semibold text-slate-600 block mb-1">5. Data de Nascimento (CPF)</label>
+              <input id="cli-birth" type="date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div id="step-addr" class="hidden opacity-0 translate-y-2 transition-all duration-300">
+              <label class="font-semibold text-slate-600 block mb-1">6. Endereço completo</label>
+              <input id="cli-addr" placeholder="Rua, nº, bairro, cidade - UF" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div id="step-submit" class="hidden opacity-0 translate-y-2 transition-all duration-300 flex items-end">
+              <button onclick="addClient()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl px-4 py-2 transition">+ Adicionar Cliente</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <input id="cli-search" value="${esc(clientSearch)}" oninput="clientSearch=this.value;renderClientes();" placeholder="Pesquisar por nome, telefone ou CPF/CNPJ..." class="flex-1 min-w-[220px] bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-white border border-slate-200 rounded-xl px-3 py-2 cursor-pointer">
+            <input type="checkbox" ${showInactiveClients?'checked':''} onchange="showInactiveClients=this.checked;renderClientes();" /> Mostrar inativos
+          </label>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${list.map(c => {
+            const { cOrders, spent, pending } = getClientMetrics(c);
+            return `
+            <div class="bg-white border ${c.inactive?'border-amber-200 opacity-75':'border-slate-200'} rounded-2xl p-4 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="font-bold text-sm text-slate-900 flex items-center gap-1.5">${esc(c.name)} ${c.inactive?'<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">Inativo</span>':''}</div>
+                  <div class="text-xs text-slate-500 tabular-nums">${esc(c.phone||'Sem telefone')} ${c.doc?'• '+esc(c.doc):''}</div>
+                </div>
+                ${c.phone?`<a target="_blank" href="https://wa.me/55${c.phone.replace(/\D/g,'')}" class="text-[11px] font-semibold text-emerald-600 hover:underline shrink-0">WhatsApp</a>`:''}
+              </div>
+              ${c.address?`<div class="text-[11px] text-slate-500 truncate" title="${esc(c.address)}">📍 ${esc(c.address)}</div>`:''}
+              ${c.birthDate?`<div class="text-[11px] text-slate-400">Nascimento: ${esc(c.birthDate)}</div>`:''}
+              <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100 tabular-nums">
+                <span class="text-slate-500">Gasto: <b class="text-slate-800">${fmtBRL(spent)}</b></span>
+                <span class="${pending>0?'text-rose-600 font-bold':'text-slate-400'}">Pendente: ${fmtBRL(pending)}</span>
+              </div>
+              <div class="flex items-center justify-between text-[11px] pt-1">
+                <button onclick="openClientDetailModal('${c.id}')" class="font-semibold text-blue-600 hover:underline">Ficha (${cOrders.length} OS)</button>
+                <div class="flex items-center gap-2">
+                  <button onclick="openEditClientModal('${c.id}')" class="text-slate-600 font-semibold hover:underline">Editar</button>
+                  <button onclick="toggleClientActive('${c.id}')" class="text-amber-600 font-semibold hover:underline">${c.inactive?'Reativar':'Inativar'}</button>
+                  ${c.id!=='c1'?`<button onclick="confirmDeleteClient('${c.id}')" class="text-rose-600 font-semibold hover:underline">Excluir</button>`:''}
+                </div>
+              </div>
+            </div>`;
+          }).join('') || '<div class="col-span-full text-center text-xs text-slate-400 py-8">Nenhum cliente encontrado.</div>'}
+        </div>
+      `;
+    }
+
+    function revealStep(id, show) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (show) {
+        el.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          el.classList.remove('opacity-0', 'translate-y-2');
+        });
+      } else {
+        el.classList.add('opacity-0', 'translate-y-2');
+        el.classList.add('hidden');
+      }
+    }
+
+    function updateClientFormSteps() {
+      const first = (document.getElementById('cli-first')?.value || '').trim();
+      const last = (document.getElementById('cli-last')?.value || '').trim();
+      const phone = (document.getElementById('cli-phone')?.value || '').trim();
+      const docRaw = (document.getElementById('cli-doc')?.value || '').replace(/\D/g, '');
+      const isCPF = docRaw.length > 0 && docRaw.length <= 11;
+
+      revealStep('step-last', first.length >= 2);
+      revealStep('step-phone', last.length >= 2);
+      revealStep('step-doc', phone.length >= 8);
+      revealStep('step-birth', isCPF);
+      revealStep('step-addr', docRaw.length >= 11 || phone.length >= 10);
+      revealStep('step-submit', first.length >= 2 && last.length >= 2);
+    }
+
+    function addClient() {
+      const first = document.getElementById('cli-first').value.trim();
+      const last = document.getElementById('cli-last').value.trim();
+      const name = `${first} ${last}`.trim();
+      const phone = document.getElementById('cli-phone').value.trim();
+      const doc = document.getElementById('cli-doc').value.trim();
+      const address = (document.getElementById('cli-addr')?.value || '').trim();
+      const docDigits = doc.replace(/\D/g, '');
+      const birthDate = (docDigits.length > 0 && docDigits.length <= 11) ? (document.getElementById('cli-birth')?.value || '') : '';
+      if (!first) return toast('Informe ao menos o nome do cliente.', 'warning');
+      state.clients.push({ id: 'c-' + Date.now(), name, firstName: first, lastName: last, phone, doc, address, birthDate, inactive: false });
+      logAudit('Cliente Criado', name);
+      saveState(); renderClientes(); toast('Cliente cadastrado!', 'success');
+    }
+
+    function openEditClientModal(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      openModal(`
+        <h3 class="text-base font-extrabold text-slate-900 mb-4">Editar Cliente</h3>
+        <div class="space-y-3 text-xs">
+          <div><label class="font-semibold text-slate-600 block mb-1">Nome completo *</label><input id="ec-name" value="${esc(c.name)}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" /></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="font-semibold text-slate-600 block mb-1">Telefone</label><input id="ec-phone" value="${esc(c.phone||'')}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" /></div>
+            <div><label class="font-semibold text-slate-600 block mb-1">CPF / CNPJ</label><input id="ec-doc" value="${esc(c.doc||'')}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" /></div>
+          </div>
+          <div><label class="font-semibold text-slate-600 block mb-1">Data de Nascimento</label><input id="ec-birth" type="date" value="${esc(c.birthDate||'')}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" /></div>
+          <div><label class="font-semibold text-slate-600 block mb-1">Endereço completo</label><input id="ec-addr" value="${esc(c.address||'')}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" /></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Cancelar</button>
+            <button onclick="saveEditClient('${c.id}')" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold">Salvar Alterações</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveEditClient(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      const name = document.getElementById('ec-name').value.trim();
+      if (!name) return toast('O nome é obrigatório.', 'warning');
+      c.name = name;
+      c.phone = document.getElementById('ec-phone').value.trim();
+      c.doc = document.getElementById('ec-doc').value.trim();
+      c.birthDate = document.getElementById('ec-birth').value;
+      c.address = document.getElementById('ec-addr').value.trim();
+      logAudit('Cliente Editado', c.name);
+      saveState(); closeModal(); renderClientes(); toast('Cadastro atualizado!', 'success');
+    }
+
+    function toggleClientActive(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      c.inactive = !c.inactive;
+      logAudit(c.inactive ? 'Cliente Inativado' : 'Cliente Reativado', c.name);
+      saveState(); renderClientes(); toast(c.inactive ? 'Cliente inativado.' : 'Cliente reativado.', 'info');
+    }
+
+    function confirmDeleteClient(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      openModal(`
+        <h3 class="text-base font-extrabold text-slate-900 mb-2">Excluir cliente?</h3>
+        <p class="text-xs text-slate-600 mb-4">Tem certeza que deseja excluir <b>${esc(c.name)}</b>? Se ele tiver histórico de vendas ou OS, recomendamos apenas inativar.</p>
+        <div class="flex justify-end gap-2 text-xs">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Cancelar</button>
+          <button onclick="deleteClient('${c.id}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-bold">Excluir Definitivamente</button>
+        </div>
+      `);
+    }
+
+    function deleteClient(id) {
+      const c = state.clients.find(x => x.id === id);
+      state.clients = state.clients.filter(x => x.id !== id);
+      logAudit('Cliente Excluído', c?.name || id);
+      saveState(); closeModal(); renderClientes(); toast('Cliente excluído.', 'info');
+    }
+
+    function openClientDetailModal(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      const { cSales, cOrders, spent, pending } = getClientMetrics(c);
+      const devices = [...new Set(cOrders.map(o => `${o.brand ? o.brand+' ' : ''}${o.device}`.trim()).filter(Boolean))];
+      openModal(`
+        <div class="flex items-start justify-between mb-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">${esc(c.name)}</h3>
+            <p class="text-xs text-slate-500">${esc(c.phone||'Sem telefone')} ${c.doc?'• '+esc(c.doc):''}</p>
+            ${c.address?`<p class="text-[11px] text-slate-400">📍 ${esc(c.address)}</p>`:''}
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${pending>0?'bg-rose-100 text-rose-700':'bg-emerald-100 text-emerald-700'}">Pendente: ${fmtBRL(pending)}</span>
+        </div>
+        <div class="space-y-4 text-xs">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="font-bold text-slate-800 mb-1">Equipamentos já deixados na assistência (${devices.length})</div>
+            <div class="flex flex-wrap gap-1.5">${devices.map(d => `<span class="px-2 py-0.5 rounded bg-white border border-slate-200 font-medium">${esc(d)}</span>`).join('') || '<span class="text-slate-400">Nenhum equipamento registrado.</span>'}</div>
+          </div>
+          <div>
+            <div class="font-bold text-slate-800 mb-1.5">Histórico de Ordens de Serviço (${cOrders.length})</div>
+            <div class="space-y-1.5 max-h-36 overflow-y-auto">${cOrders.map(o => {
+              const tot = (o.items||[]).reduce((a,b)=>a+b.qty*b.price,0) + Number(o.laborCost||0);
+              return `<div class="flex justify-between items-center p-2 rounded-lg bg-slate-50"><span><b>#${o.number}</b> ${esc(o.device)} — ${esc(o.status)}</span><span class="font-bold tabular-nums">${fmtBRL(tot)} ${o.paid?'<span class="text-emerald-600">(Pago)</span>':'<span class="text-rose-600">(Pendente)</span>'}</span></div>`;
+            }).join('') || '<p class="text-slate-400">Nenhuma OS vinculada.</p>'}</div>
+          </div>
+          <div>
+            <div class="font-bold text-slate-800 mb-1.5">Histórico de Vendas PDV (${cSales.length}) • Total: ${fmtBRL(spent)}</div>
+            <div class="space-y-1.5 max-h-36 overflow-y-auto">${cSales.map(s => `<div class="flex justify-between p-2 rounded-lg bg-slate-50"><span><b>#${s.number}</b> (${new Date(s.date).toLocaleDateString('pt-BR')}) — ${esc(s.payment)}</span><span class="font-bold tabular-nums">${fmtBRL(s.total)}</span></div>`).join('') || '<p class="text-slate-400">Nenhuma compra registrada.</p>'}</div>
+          </div>
+          <div class="flex justify-end"><button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Fechar</button></div>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // FINANCEIRO (CADASTRO DE DESPESAS, FATURAMENTO & LUCRO)
+    // =========================================================================
+    function renderFinanceiro() {
+      const activeSales = state.sales.filter(s => !s.canceled);
+      const totalIn = activeSales.reduce((a, b) => a + b.total, 0);
+      const totalOut = state.expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
+      document.getElementById('app-content').innerHTML = `
+        <div class="grid sm:grid-cols-3 gap-4 mb-5">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-xs text-slate-500 font-semibold">Faturamento (PDV)</div><div class="text-2xl font-extrabold text-emerald-600 tabular-nums mt-1">${fmtBRL(totalIn)}</div></div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-xs text-slate-500 font-semibold">Despesas</div><div class="text-2xl font-extrabold text-rose-600 tabular-nums mt-1">${fmtBRL(totalOut)}</div></div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-xs text-slate-500 font-semibold">Saldo / Resultado</div><div class="text-2xl font-extrabold ${totalIn-totalOut>=0?'text-slate-900':'text-rose-600'} tabular-nums mt-1">${fmtBRL(totalIn - totalOut)}</div></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 mb-5">
+          <h3 class="font-bold text-slate-900 mb-3 text-sm">Lançar Despesa / Conta a Pagar</h3>
+          <div class="grid sm:grid-cols-5 gap-2 text-xs">
+            <input id="exp-desc" placeholder="Descrição (ex: Aluguel, Luz, Peça) *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 sm:col-span-2" />
+            <input id="exp-cat" placeholder="Categoria" value="Operacional" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input id="exp-amount" type="number" step="0.01" placeholder="Valor (R$) *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+            <button onclick="addExpense()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl px-4 py-2">+ Lançar Despesa</button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-5">
+          <div class="bg-white border border-slate-200 rounded-2xl p-5">
+            <h3 class="font-bold text-slate-900 mb-3 text-sm">Despesas Lançadas</h3>
+            <div class="space-y-2 text-xs">
+              ${state.expenses.map(ex => `<div class="flex justify-between items-center p-2.5 rounded-xl bg-rose-50/60"><span><b>${esc(ex.desc)}</b> <span class="text-slate-500">(${esc(ex.category||'Geral')})</span></span><div class="flex items-center gap-2"><span class="font-bold text-rose-600 tabular-nums">${fmtBRL(ex.amount)}</span><button onclick="removeExpense('${ex.id}')" class="text-slate-400 hover:text-rose-600">✕</button></div></div>`).join('') || '<p class="text-slate-400">Nenhuma despesa lançada.</p>'}
+            </div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-5">
+            <h3 class="font-bold text-slate-900 mb-3 text-sm">Últimas Vendas</h3>
+            <div class="space-y-2 text-xs">
+              ${activeSales.slice(0, 10).map(s => `<div class="flex justify-between p-2.5 rounded-xl bg-slate-50"><span><b>#${s.number}</b> — ${esc(getClient(s.clientId).name)} (${esc(s.payment)})</span><span class="font-bold tabular-nums">${fmtBRL(s.total)}</span></div>`).join('') || '<p class="text-slate-400">Nenhuma venda registrada ainda.</p>'}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addExpense() {
+      const desc = document.getElementById('exp-desc').value.trim();
+      const category = document.getElementById('exp-cat').value.trim();
+      const amount = parseFloat(document.getElementById('exp-amount').value || '0');
+      if (!desc || amount <= 0) { toast('Informe descrição e valor válido.', 'warning'); return; }
+      state.expenses.unshift({ id: 'exp-' + Date.now(), desc, category, amount, date: new Date().toISOString() });
+      saveState(); renderFinanceiro(); toast('Despesa lançada!', 'success');
+    }
+
+    function removeExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      saveState(); renderFinanceiro(); toast('Despesa removida.', 'info');
+    }
+
+    function updateOSStatus(id, status) {
+      const o = state.orders.find(x => x.id === id);
+      if (o) { o.status = status; saveState(); toast(`OS #${o.number} → ${status}`, 'success'); }
+    }
+
+    function sendOSWhatsApp(id) {
+      const o = state.orders.find(x => x.id === id);
+      const cName = o.clientName || getClient(o.clientId).name;
+      const phone = o.clientPhone || getClient(o.clientId).phone || '';
+      const msg = encodeURIComponent(`Olá ${cName}! Atualização da sua OS #${o.number} (${o.device}): *${o.status}*. Garantia: ${o.warrantyDays} dias.`);
+      window.open(`https://wa.me/55${phone.replace(/\D/g,'')}?text=${msg}`, '_blank');
+    }
+
+    // =========================================================================
+    // CONFIGURAÇÕES, USUÁRIOS & BACKUP
+    // =========================================================================
+    // LOGIN, NAVEGAÇÃO & TELAS PRINCIPAIS
+    // =========================================================================
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Dashboard', sub: 'Resumo operacional do dia', icon: '📊' },
+      { id: 'pdv', label: 'PDV / Caixa', sub: 'Venda rápida e recibo térmico', icon: '🛒' },
+      { id: 'os', label: 'Ordens de Serviço', sub: 'Assistência técnica e garantia', icon: '🛠️' },
+      { id: 'estoque', label: 'Estoque', sub: 'Produtos, peças e serviços', icon: '📦' },
+      { id: 'clientes', label: 'Clientes', sub: 'CRM, histórico e pendências', icon: '👥' },
+      { id: 'financeiro', label: 'Financeiro', sub: 'Faturamento, despesas e lucro', icon: '💰' },
+      { id: 'config', label: 'Configurações', sub: 'Loja, usuários e backup', icon: '⚙️' }
+    ];
+
+    function showLoginOverlay() {
+      const sel = document.getElementById('login-user');
+      if (sel) {
+        sel.innerHTML = state.users
+          .filter(u => !u.blocked)
+          .map(u => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.role)})</option>`)
+          .join('');
+      }
+      const err = document.getElementById('login-error');
+      if (err) err.classList.add('hidden');
+      const pass = document.getElementById('login-pass');
+      if (pass) pass.value = '';
+      const overlay = document.getElementById('login-overlay');
+      if (overlay) overlay.classList.remove('hidden');
+    }
+
+    function logout() {
+      currentUser = null;
+      showLoginOverlay();
+    }
+
+    function renderNav() {
+      const dNav = document.getElementById('desktop-nav');
+      const mNav = document.getElementById('mobile-nav');
+      if (dNav) {
+        dNav.innerHTML = NAV_ITEMS.map(item => `
+          <button onclick="navigate('${item.id}')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition ${currentRoute===item.id?'bg-blue-50 text-blue-700':'text-slate-600 hover:bg-slate-50'}">
+            <span>${item.icon}</span><span>${item.label}</span>
+          </button>
+        `).join('');
+      }
+      if (mNav) {
+        mNav.innerHTML = NAV_ITEMS.slice(0, 5).map(item => `
+          <button onclick="navigate('${item.id}')" class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold ${currentRoute===item.id?'text-blue-600':'text-slate-500'}">
+            <span class="text-base">${item.icon}</span><span>${item.label.split(' ')[0]}</span>
+          </button>
+        `).join('');
+      }
+    }
+
+    function navigate(route) {
+      currentRoute = route;
+      const meta = NAV_ITEMS.find(n => n.id === route) || NAV_ITEMS[0];
+      document.getElementById('page-title').textContent = meta.label;
+      document.getElementById('page-subtitle').textContent = meta.sub;
+      renderNav();
+      if (route === 'dashboard') renderDashboard();
+      else if (route === 'pdv') renderPDV();
+      else if (route === 'os') renderOS();
+      else if (route === 'estoque') renderEstoque();
+      else if (route === 'clientes') renderClientes();
+      else if (route === 'financeiro') renderFinanceiro();
+      else if (route === 'config') renderConfig();
+    }
+
+    function renderDashboard() {
+      const activeSales = state.sales.filter(s => !s.canceled);
+      const revenue = activeSales.reduce((a, b) => a + b.total, 0);
+      const expenses = state.expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const openOS = state.orders.filter(o => o.status !== 'Entregue' && o.status !== 'Cancelada').length;
+      const lowStock = state.items.filter(i => i.type !== 'Serviço' && i.stock <= i.minStock).length;
+
+      document.getElementById('app-content').innerHTML = `
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-xs text-slate-500 font-semibold">Faturamento PDV</div><div class="text-2xl font-extrabold text-emerald-600 tabular-nums mt-1">${fmtBRL(revenue)}</div></div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-xs text-slate-500 font-semibold">Lucro Líquido Est.</div><div class="text-2xl font-extrabold text-slate-900 tabular-nums mt-1">${fmtBRL(revenue - expenses)}</div></div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-xs text-slate-500 font-semibold">OS em Aberto</div><div class="text-2xl font-extrabold text-blue-600 tabular-nums mt-1">${openOS}</div></div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-xs text-slate-500 font-semibold">Alerta de Estoque</div><div class="text-2xl font-extrabold text-amber-600 tabular-nums mt-1">${lowStock}</div></div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+          <h3 class="text-sm font-extrabold text-slate-900 mb-3">Ordens de Serviço Recentes</h3>
+          <div class="space-y-2 text-xs">
+            ${state.orders.slice(0, 6).map(o => `
+              <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50">
+                <span><b>#${o.number}</b> — ${esc(o.clientName || getClient(o.clientId).name)} (${esc(o.device)})</span>
+                <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-semibold">${esc(o.status)}</span>
+              </div>
+            `).join('') || '<p class="text-slate-400">Nenhuma OS registrada.</p>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPDV() {
+      const q = pdvSearch.trim().toLowerCase();
+      const items = state.items.filter(i => !q || i.name.toLowerCase().includes(q) || (i.sku || '').toLowerCase().includes(q));
+      const subtotal = pdvCart.reduce((a, b) => a + b.qty * b.price, 0);
+      const total = Math.max(0, subtotal - Number(pdvDiscount || 0));
+
+      document.getElementById('app-content').innerHTML = `
+        <div class="grid lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 space-y-3">
+            <input id="pdv-search" value="${esc(pdvSearch)}" oninput="pdvSearch=this.value;renderPDV();" placeholder="Buscar produto, peça ou SKU..." class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <div class="grid sm:grid-cols-2 gap-3">
+              ${items.map(i => `
+                <button onclick="addToCart('${i.id}')" class="text-left bg-white border border-slate-200 hover:border-blue-400 rounded-2xl p-3.5 transition">
+                  <div class="flex justify-between items-start gap-2">
+                    <div class="font-bold text-xs text-slate-900">${esc(i.name)}</div>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">${esc(i.type)}</span>
+                  </div>
+                  <div class="flex justify-between items-center mt-2 text-xs">
+                    <span class="font-extrabold text-blue-600 tabular-nums">${fmtBRL(i.price)}</span>
+                    <span class="text-[11px] text-slate-400 tabular-nums">${i.type==='Serviço'?'Ilimitado':'Est: '+i.stock}</span>
+                  </div>
+                </button>
+              `).join('') || '<p class="text-xs text-slate-400">Nenhum item encontrado.</p>'}
+            </div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 h-fit space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-900">Carrinho</h3>
+            <div class="space-y-2 text-xs max-h-60 overflow-y-auto">
+              ${pdvCart.map((c, idx) => `
+                <div class="flex justify-between items-center p-2 rounded-lg bg-slate-50">
+                  <div><b>${c.qty}x</b> ${esc(c.name)}</div>
+                  <div class="flex items-center gap-2"><span class="font-bold tabular-nums">${fmtBRL(c.qty * c.price)}</span><button onclick="pdvCart.splice(${idx},1);renderPDV();" class="text-rose-500 font-bold">✕</button></div>
+                </div>
+              `).join('') || '<p class="text-slate-400">Carrinho vazio.</p>'}
+            </div>
+            <div class="border-t border-slate-100 pt-3 space-y-2 text-xs">
+              <div class="flex justify-between"><span>Subtotal</span><b class="tabular-nums">${fmtBRL(subtotal)}</b></div>
+              <div class="flex items-center justify-between gap-2"><span>Desconto (R$)</span><input type="number" step="0.01" value="${pdvDiscount}" onchange="pdvDiscount=parseFloat(this.value||0);renderPDV();" class="w-24 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-right tabular-nums" /></div>
+              <select onchange="pdvPayment=this.value" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+                ${['PIX','Dinheiro','Crédito','Débito'].map(p => `<option ${pdvPayment===p?'selected':''}>${p}</option>`).join('')}
+              </select>
+              <div class="flex justify-between text-base font-extrabold text-slate-900 pt-1"><span>Total</span><span class="tabular-nums">${fmtBRL(total)}</span></div>
+              <button onclick="finalizeSale()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl transition">Finalizar venda</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addToCart(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      const existing = pdvCart.find(c => c.id === id);
+      const nextQty = (existing ? existing.qty : 0) + 1;
+      if (item.type !== 'Serviço' && nextQty > item.stock) {
+        toast(`Estoque insuficiente (${item.stock} disponível).`, 'warning');
+        return;
+      }
+      if (existing) existing.qty = nextQty;
+      else pdvCart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+      renderPDV();
+    }
+
+    function finalizeSale() {
+      if (!pdvCart.length) return toast('Adicione ao menos um item.', 'warning');
+      const subtotal = pdvCart.reduce((a, b) => a + b.qty * b.price, 0);
+      const total = Math.max(0, subtotal - Number(pdvDiscount || 0));
+      pdvCart.forEach(c => {
+        const it = state.items.find(i => i.id === c.id);
+        if (it && it.type !== 'Serviço') {
+          it.stock = Math.max(0, it.stock - c.qty);
+          logMovement(it.id, it.name, 'Saída (PDV)', -c.qty, `Venda #${state.nextSaleNumber}`);
+        }
+      });
+      const sale = { id: 's-' + Date.now(), number: state.nextSaleNumber++, clientId: 'c1', items: structuredClone(pdvCart), subtotal, discount: pdvDiscount, total, payment: pdvPayment, date: new Date().toISOString() };
+      state.sales.unshift(sale);
+      lastCompletedSale = sale;
+      pdvCart = []; pdvDiscount = 0;
+      saveState();
+      renderPDV();
+      openReceiptModal(sale);
+    }
+
+    function openReceiptModal(sale) {
+      openModal(`
+        <h3 class="text-base font-extrabold text-slate-900 mb-3">Recibo — Venda #${sale.number}</h3>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 font-mono text-[11px] space-y-1.5 mb-4">
+          <div class="text-center font-bold">${esc(state.store.name)}</div>
+          <div class="text-center text-slate-500">${esc(state.store.doc)} • ${esc(state.store.phone)}</div>
+          <div class="border-t border-dashed border-slate-300 my-2"></div>
+          ${sale.items.map(i => `<div class="flex justify-between"><span>${i.qty}x ${esc(i.name)}</span><span>${fmtBRL(i.qty*i.price)}</span></div>`).join('')}
+          <div class="border-t border-dashed border-slate-300 my-2"></div>
+          <div class="flex justify-between font-bold"><span>TOTAL (${esc(sale.payment)})</span><span>${fmtBRL(sale.total)}</span></div>
+        </div>
+        <div class="flex justify-end gap-2 text-xs">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Nova venda</button>
+          <button onclick="printReceipt()" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold">Imprimir recibo</button>
+        </div>
+      `);
+    }
+
+    function printReceipt() {
+      const s = lastCompletedSale;
+      if (!s) return;
+      const area = document.getElementById('print-area');
+      area.className = receiptWidth === '58mm' ? 'w-58' : '';
+      area.innerHTML = `<div style="font-family:monospace;font-size:12px;">
+        <div style="text-align:center;font-weight:bold;">${esc(state.store.name)}</div>
+        <div style="text-align:center;font-size:10px;">${esc(state.store.phone)}</div>
+        <hr/>
+        ${s.items.map(i => `<div style="display:flex;justify-content:space-between;"><span>${i.qty}x ${esc(i.name)}</span><span>${fmtBRL(i.qty*i.price)}</span></div>`).join('')}
+        <hr/>
+        <div style="display:flex;justify-content:space-between;font-weight:bold;"><span>TOTAL</span><span>${fmtBRL(s.total)}</span></div>
+      </div>`;
+      window.print();
+    }
+
+    function renderOS() {
+      document.getElementById('app-content').innerHTML = `
+        <div class="flex justify-between items-center mb-4">
+          <div class="text-xs font-semibold text-slate-500">${state.orders.length} ordens cadastradas</div>
+          <button onclick="openOSModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-xl">+ Nova OS</button>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4">
+          ${state.orders.map(o => {
+            const total = (o.items || []).reduce((a, b) => a + b.qty * b.price, 0) + Number(o.laborCost || 0);
+            return `
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 text-xs">
+              <div class="flex justify-between items-start">
+                <div>
+                  <div class="font-extrabold text-sm text-slate-900">OS #${o.number} — ${esc(o.device)}</div>
+                  <div class="text-slate-500">${esc(o.clientName || getClient(o.clientId).name)} • ${esc(o.clientPhone || '')}</div>
+                </div>
+                <select onchange="updateOSStatus('${o.id}',this.value)" class="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-semibold">
+                  ${['Diagnóstico','Aguardando Peça','Em Bancada','Pronto','Entregue','Cancelada'].map(st => `<option ${o.status===st?'selected':''}>${st}</option>`).join('')}
+                </select>
+              </div>
+              <div class="text-slate-600"><b>Defeito:</b> ${esc(o.defect || '—')}</div>
+              <div class="flex justify-between items-center pt-2 border-t border-slate-100">
+                <span class="font-extrabold text-slate-900 tabular-nums">${fmtBRL(total)}</span>
+                <button onclick="sendOSWhatsApp('${o.id}')" class="text-emerald-600 font-bold hover:underline">WhatsApp</button>
+              </div>
+            </div>`;
+          }).join('') || '<p class="text-xs text-slate-400">Nenhuma OS cadastrada.</p>'}
+        </div>
+      `;
+    }
+
+    function openOSModal() {
+      openModal(`
+        <h3 class="text-base font-extrabold text-slate-900 mb-3">Nova Ordem de Serviço</h3>
+        <div class="space-y-2.5 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <input id="os-client-name" placeholder="Nome do cliente *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input id="os-client-phone" placeholder="WhatsApp" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="os-device" placeholder="Aparelho / Modelo *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input id="os-labor" type="number" step="0.01" placeholder="Mão de obra (R$)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="os-pin" placeholder="Senha (PIN ou Alfanumérica)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input id="os-pattern" placeholder="Padrão (ex: 1-2-3-6-9)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          </div>
+          <textarea id="os-defect" rows="2" placeholder="Defeito relatado" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></textarea>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Cancelar</button>
+            <button onclick="saveOS()" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold">Salvar OS</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveOS() {
+      const clientName = document.getElementById('os-client-name').value.trim();
+      const device = document.getElementById('os-device').value.trim();
+      if (!clientName || !device) return toast('Informe cliente e aparelho.', 'warning');
+      state.orders.unshift({
+        id: 'os-' + Date.now(),
+        number: state.nextOrderNumber++,
+        clientName,
+        clientPhone: document.getElementById('os-client-phone').value.trim(),
+        device,
+        laborCost: parseFloat(document.getElementById('os-labor').value || '0'),
+        devicePin: document.getElementById('os-pin').value.trim(),
+        devicePattern: document.getElementById('os-pattern').value.trim(),
+        defect: document.getElementById('os-defect').value.trim(),
+        items: [],
+        warrantyDays: 90,
+        status: 'Diagnóstico',
+        createdAt: new Date().toISOString(),
+        paid: false
+      });
+      saveState(); closeModal(); navigate('os'); toast('OS criada!', 'success');
+    }
+
+    function renderEstoque() {
+      const list = state.items.filter(i => stockTab === 'Todos' || i.type === stockTab);
+      document.getElementById('app-content').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex gap-1.5">
+            ${['Todos','Produto','Peça','Serviço'].map(t => `<button onclick="stockTab='${t}';renderEstoque();" class="px-3 py-1.5 rounded-xl text-xs font-bold ${stockTab===t?'bg-slate-900 text-white':'bg-white border border-slate-200 text-slate-600'}">${t}</button>`).join('')}
+          </div>
+          <button onclick="openItemModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-xl">+ Novo Item</button>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead class="bg-slate-50 text-slate-500 font-semibold"><tr><th class="text-left p-3">Item</th><th class="text-left p-3">SKU</th><th class="text-right p-3">Custo</th><th class="text-right p-3">Venda</th><th class="text-right p-3">Estoque</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+              ${list.map(i => `<tr><td class="p-3 font-bold">${esc(i.name)} <span class="text-[10px] font-semibold text-cyan-600">(${esc(i.type)})</span></td><td class="p-3 tabular-nums text-slate-500">${esc(i.sku||'—')}</td><td class="p-3 text-right tabular-nums">${fmtBRL(i.cost)}</td><td class="p-3 text-right font-bold tabular-nums">${fmtBRL(i.price)}</td><td class="p-3 text-right tabular-nums">${i.type==='Serviço'?'—':i.stock}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function openItemModal() {
+      openModal(`
+        <h3 class="text-base font-extrabold text-slate-900 mb-3">Novo Item de Estoque</h3>
+        <div class="space-y-2.5 text-xs">
+          <select id="it-type" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"><option>Produto</option><option>Peça</option><option>Serviço</option></select>
+          <input id="it-name" placeholder="Nome *" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          <input id="it-sku" placeholder="SKU / Código de barras" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          <div class="grid grid-cols-3 gap-2">
+            <input id="it-cost" type="number" step="0.01" placeholder="Custo (R$)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+            <input id="it-price" type="number" step="0.01" placeholder="Venda (R$) *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+            <input id="it-stock" type="number" placeholder="Qtd" value="1" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Cancelar</button>
+            <button onclick="saveItem()" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold">Salvar</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveItem() {
+      const name = document.getElementById('it-name').value.trim();
+      const price = parseFloat(document.getElementById('it-price').value || '0');
+      if (!name || price <= 0) return toast('Informe nome e preço de venda.', 'warning');
+      state.items.push({
+        id: 'i-' + Date.now(),
+        type: document.getElementById('it-type').value,
+        name,
+        sku: document.getElementById('it-sku').value.trim() || String(Math.floor(789000000000 + Math.random() * 99999999)),
+        cost: parseFloat(document.getElementById('it-cost').value || '0'),
+        price,
+        stock: parseInt(document.getElementById('it-stock').value || '0', 10),
+        minStock: 2
+      });
+      saveState(); closeModal(); renderEstoque(); toast('Item adicionado!', 'success');
+    }
+
+    // =========================================================================
+    // CONFIGURAÇÕES, USUÁRIOS, BACKUP & AUDITORIA
+    // =========================================================================
+    function renderConfig() {
+      document.getElementById('app-content').innerHTML = `
+        <div class="grid lg:grid-cols-2 gap-5 text-xs">
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-900">Dados da Loja</h3>
+            <div><label class="font-semibold text-slate-600 block mb-1">Nome da Loja</label><input id="cfg-name" value="${esc(state.store.name)}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" /></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="font-semibold text-slate-600 block mb-1">CNPJ / CPF</label><input id="cfg-doc" value="${esc(state.store.doc)}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" /></div>
+              <div><label class="font-semibold text-slate-600 block mb-1">Telefone</label><input id="cfg-phone" value="${esc(state.store.phone)}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" /></div>
+            </div>
+            <div><label class="font-semibold text-slate-600 block mb-1">Endereço</label><input id="cfg-addr" value="${esc(state.store.address)}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" /></div>
+            <button onclick="saveStoreCfg()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl">Salvar Dados da Loja</button>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-900">Backup &amp; Sincronização (Local-First)</h3>
+            <p class="text-slate-500">Seus dados ficam salvos localmente mesmo sem internet. O backup automático sobe para <code>/api/backup</code> nos horários configurados (protegido pela senha do Administrador).</p>
+            <div class="grid sm:grid-cols-2 gap-2 pt-1">
+              <div>
+                <label class="font-semibold text-slate-600 block mb-1">Horário 1</label>
+                <input id="bkp-time-1" type="time" value="${esc((state.backupConfig?.times || ['12:00','17:00'])[0] || '12:00')}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+              </div>
+              <div>
+                <label class="font-semibold text-slate-600 block mb-1">Horário 2</label>
+                <input id="bkp-time-2" type="time" value="${esc((state.backupConfig?.times || ['12:00','17:00'])[1] || '17:00')}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+              </div>
+            </div>
+            <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+              <input id="bkp-enabled" type="checkbox" ${state.backupConfig?.enabled !== false ? 'checked' : ''} />
+              Ativar backup automático diário (12:00 e 17:00)
+            </label>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="saveBackupConfig()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-2 rounded-xl">Salvar Horários</button>
+              <button onclick="openAdminConfirmModal('Enviar Backup Agora','Digite a senha do Administrador para enviar o snapshot atual para a nuvem.',()=>sendCloudBackup(false,'Manual'))" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-xl">☁️ Subir Agora</button>
+              <button onclick="openAdminConfirmModal('Baixar Backup JSON','Digite a senha do Administrador para exportar os dados.',exportBackupJSON)" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-3.5 py-2 rounded-xl">⬇️ Exportar JSON</button>
+              <label class="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold px-3.5 py-2 rounded-xl cursor-pointer">
+                ⬆️ Importar JSON
+                <input type="file" accept=".json,application/json" class="hidden" onchange="importBackupJSON(this)" />
+              </label>
+            </div>
+            <div class="pt-2 border-t border-slate-100">
+              <div class="font-bold text-slate-700 mb-1.5">Histórico de Backups (${state.backupHistory.length})</div>
+              <div class="space-y-1 max-h-28 overflow-y-auto">
+                ${state.backupHistory.slice(0, 6).map(b => `<div class="flex justify-between p-1.5 rounded bg-slate-50"><span>${esc(b.type)} — <b>${esc(b.status)}</b></span><span class="text-slate-400 tabular-nums">${new Date(b.date).toLocaleString('pt-BR')}</span></div>`).join('') || '<p class="text-slate-400">Nenhum backup registrado.</p>'}
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 lg:col-span-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-slate-900">Usuários &amp; Permissões</h3>
+            </div>
+            <div class="grid sm:grid-cols-4 gap-2">
+              <input id="usr-name" placeholder="Nome do usuário *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+              <select id="usr-role" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"><option>Técnico</option><option>Vendedor</option><option>Administrador</option></select>
+              <input id="usr-pass" type="password" placeholder="Senha / PIN *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+              <button onclick="addUser()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl">+ Adicionar</button>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${state.users.map(u => `
+                <div class="flex items-center justify-between py-2.5">
+                  <div>
+                    <span class="font-bold text-slate-900">${esc(u.name)}</span>
+                    <span class="ml-2 text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">${esc(u.role)}</span>
+                    ${u.blocked ? '<span class="ml-1 text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold">Bloqueado</span>' : ''}
+                  </div>
+                  ${u.id !== currentUser?.id ? `<button onclick="toggleBlockUser('${u.id}')" class="font-semibold ${u.blocked ? 'text-emerald-600' : 'text-amber-600'} hover:underline">${u.blocked ? 'Desbloquear' : 'Bloquear'}</button>` : '<span class="text-slate-400">(Você)</span>'}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveBackupConfig() {
+      const t1 = document.getElementById('bkp-time-1').value || '12:00';
+      const t2 = document.getElementById('bkp-time-2').value || '17:00';
+      const enabled = document.getElementById('bkp-enabled').checked;
+      state.backupConfig.times = [t1, t2];
+      state.backupConfig.enabled = enabled;
+      logAudit('Backup Configurado', `Ativo: ${enabled ? 'Sim' : 'Não'} • Horários: ${t1} e ${t2}`);
+      saveState();
+      toast(`Backup configurado para ${t1} e ${t2}!`, 'success');
+    }
+
+    function saveStoreCfg() {
+      state.store.name = document.getElementById('cfg-name').value.trim() || state.store.name;
+      state.store.doc = document.getElementById('cfg-doc').value.trim();
+      state.store.phone = document.getElementById('cfg-phone').value.trim();
+      state.store.address = document.getElementById('cfg-addr').value.trim();
+      const sb = document.getElementById('sidebar-store-name');
+      if (sb) sb.textContent = state.store.name;
+      logAudit('Loja Atualizada', state.store.name);
+      saveState(); toast('Dados da loja salvos!', 'success');
+    }
+
+    async function addUser() {
+      const name = document.getElementById('usr-name').value.trim();
+      const role = document.getElementById('usr-role').value;
+      const pass = document.getElementById('usr-pass').value.trim();
+      if (!name || pass.length < 4) return toast('Informe nome e senha (mín. 4 caracteres).', 'warning');
+      const passHash = await hashPass(pass);
+      state.users.push({ id: 'u-' + Date.now(), name, role, passHash, blocked: false });
+      logAudit('Usuário Criado', `${name} (${role})`);
+      saveState(); renderConfig(); toast('Usuário adicionado!', 'success');
+    }
+
+    function toggleBlockUser(id) {
+      const u = state.users.find(x => x.id === id);
+      if (!u) return;
+      u.blocked = !u.blocked;
+      logAudit(u.blocked ? 'Usuário Bloqueado' : 'Usuário Desbloqueado', u.name);
+      saveState(); renderConfig(); toast(u.blocked ? 'Usuário bloqueado.' : 'Usuário desbloqueado.', 'info');
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `vendra-os-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      state.backupHistory.unshift({ id: 'bkp-' + Date.now(), date: new Date().toISOString(), type: 'Download JSON', checksum: 'local', status: 'Exportado' });
+      logAudit('Backup JSON', 'Exportação manual realizada');
+      saveState(); renderConfig(); toast('Backup JSON baixado!', 'success');
+    }
+
+    function importBackupJSON(input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.items) || !Array.isArray(parsed.orders) || !Array.isArray(parsed.clients)) {
+            throw new Error('Estrutura inválida');
+          }
+          state = { ...structuredClone(defaultState), ...parsed };
+          ensureStateExtensions();
+          logAudit('Backup Restaurado', file.name);
+          saveState(); renderConfig(); toast('Backup importado com sucesso!', 'success');
+        } catch {
+          toast('Arquivo JSON inválido para o VENDRA OS.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.getElementById('login-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const userId = document.getElementById('login-user').value;
+      const pass = document.getElementById('login-pass').value;
+      const user = state.users.find(u => u.id === userId);
+      const err = document.getElementById('login-error');
+      const passHash = await hashPass(pass);
+      if (!user || user.blocked || user.passHash !== passHash) {
+        if (err) { err.textContent = 'Senha incorreta ou usuário bloqueado.'; err.classList.remove('hidden'); }
+        return;
+      }
+      currentUser = user;
+      document.getElementById('current-user-name').textContent = user.name;
+      document.getElementById('current-user-role').textContent = user.role;
+      document.getElementById('sidebar-store-name').textContent = state.store.name;
+      document.getElementById('login-overlay').classList.add('hidden');
+      navigate('dashboard');
+    });
+
+    // Inicialização ao carregar a página
+    document.addEventListener('DOMContentLoaded', () => {
+      showLoginOverlay();
+    });
+  </script>
+</body>
+</html>
