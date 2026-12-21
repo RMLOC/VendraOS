@@ -1238,63 +1238,342 @@
     }
 
 
+    let stockSubView = 'itens';
+    let itemPhotoDraft = '';
+
+    function ensureStockCollections() {
+      if (!Array.isArray(state.stockMovements)) state.stockMovements = [];
+      if (!Array.isArray(state.defectiveParts)) state.defectiveParts = [];
+      if (!Array.isArray(state.serviceHistory)) state.serviceHistory = [];
+    }
+
+    function calcMarginPct(cost, price) {
+      const c = Number(cost || 0);
+      const p = Number(price || 0);
+      if (p <= 0) return '0.0%';
+      return (((p - c) / p) * 100).toFixed(1) + '%';
+    }
+
+    function updateItemModalFields() {
+      const type = document.getElementById('it-type')?.value || 'Produto';
+      const isService = type === 'Serviço';
+      const isPart = type === 'Peça';
+      const show = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !v);
+      };
+      show('it-grp-product', !isService);
+      show('it-grp-part', isPart);
+      show('it-grp-service', isService);
+      show('it-grp-stock', !isService);
+      show('it-grp-media', !isService);
+
+      const costEl = document.getElementById('it-cost');
+      const priceEl = document.getElementById('it-price');
+      const marginEl = document.getElementById('it-margin-preview');
+      if (costEl && priceEl && marginEl) {
+        marginEl.textContent = calcMarginPct(costEl.value, priceEl.value);
+      }
+    }
+
+    function handleItemPhotoFile(input) {
+      const file = input?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        itemPhotoDraft = String(reader.result || '');
+        const urlEl = document.getElementById('it-photo');
+        if (urlEl) urlEl.value = itemPhotoDraft;
+        const prev = document.getElementById('it-photo-preview');
+        if (prev) {
+          prev.src = itemPhotoDraft;
+          prev.classList.remove('hidden');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
     function renderEstoque() {
+      ensureStockCollections();
       const list = state.items.filter(i => stockTab === 'Todos' || i.type === stockTab);
+      const lowStockItems = state.items.filter(i => i.type !== 'Serviço' && Number(i.stock || 0) <= Number(i.minStock ?? 2));
+
       document.getElementById('app-content').innerHTML = `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 text-xs">
+          <div class="bg-white border border-slate-200 rounded-2xl p-3">
+            <div class="text-slate-500 font-semibold">Itens cadastrados</div>
+            <div class="text-lg font-extrabold text-slate-900 tabular-nums">${state.items.length}</div>
+          </div>
+          <div class="bg-white border border-amber-200 rounded-2xl p-3">
+            <div class="text-amber-700 font-semibold">Alerta estoque baixo</div>
+            <div class="text-lg font-extrabold text-amber-800 tabular-nums">${lowStockItems.length}</div>
+          </div>
+          <div class="bg-white border border-rose-200 rounded-2xl p-3">
+            <div class="text-rose-700 font-semibold">Peças defeituosas</div>
+            <div class="text-lg font-extrabold text-rose-800 tabular-nums">${state.defectiveParts.length}</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-3">
+            <div class="text-slate-500 font-semibold">Movimentações</div>
+            <div class="text-lg font-extrabold text-slate-900 tabular-nums">${state.stockMovements.length}</div>
+          </div>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div class="flex gap-1.5">
-            ${['Todos','Produto','Peça','Serviço'].map(t => `<button onclick="stockTab='${t}';renderEstoque();" class="px-3 py-1.5 rounded-xl text-xs font-bold ${stockTab===t?'bg-slate-900 text-white':'bg-white border border-slate-200 text-slate-600'}">${t}</button>`).join('')}
+          <div class="flex flex-wrap gap-1.5">
+            ${['Todos','Produto','Peça','Serviço'].map(t => `<button onclick="stockSubView='itens';stockTab='${t}';renderEstoque();" class="px-3 py-1.5 rounded-xl text-xs font-bold ${stockSubView==='itens'&&stockTab===t?'bg-slate-900 text-white':'bg-white border border-slate-200 text-slate-600'}">${t}</button>`).join('')}
+            <button onclick="stockSubView='movs';renderEstoque();" class="px-3 py-1.5 rounded-xl text-xs font-bold ${stockSubView==='movs'?'bg-blue-600 text-white':'bg-white border border-slate-200 text-slate-600'}">Movimentações</button>
+            <button onclick="stockSubView='defeitos';renderEstoque();" class="px-3 py-1.5 rounded-xl text-xs font-bold ${stockSubView==='defeitos'?'bg-rose-600 text-white':'bg-white border border-slate-200 text-slate-600'}">Defeituosas</button>
+            <button onclick="stockSubView='servicos';renderEstoque();" class="px-3 py-1.5 rounded-xl text-xs font-bold ${stockSubView==='servicos'?'bg-cyan-600 text-white':'bg-white border border-slate-200 text-slate-600'}">Histórico Serviços</button>
           </div>
           <button onclick="openItemModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-xl">+ Novo Item</button>
         </div>
-        <div class="bg-white border border-slate-200 rounded-2xl overflow-x-auto">
-          <table class="w-full text-xs">
-            <thead class="bg-slate-50 text-slate-500 font-semibold"><tr><th class="text-left p-3">Item</th><th class="text-left p-3">SKU</th><th class="text-right p-3">Custo</th><th class="text-right p-3">Venda</th><th class="text-right p-3">Estoque</th><th class="text-right p-3">Ações</th></tr></thead>
-            <tbody class="divide-y divide-slate-100">
-              ${list.map(i => `<tr><td class="p-3 font-bold">${esc(i.name)} <span class="text-[10px] font-semibold text-cyan-600">(${esc(i.type)})</span></td><td class="p-3 tabular-nums text-slate-500">${esc(i.sku||'—')}</td><td class="p-3 text-right tabular-nums">${fmtBRL(i.cost)}</td><td class="p-3 text-right font-bold tabular-nums">${fmtBRL(i.price)}</td><td class="p-3 text-right tabular-nums">${i.type==='Serviço'?'—':i.stock}</td><td class="p-3 text-right"><button onclick="confirmDeleteItem('${i.id}')" class="text-rose-600 font-bold hover:underline">Excluir</button></td></tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
+
+        ${stockSubView === 'movs' ? `
+          <div class="bg-white border border-slate-200 rounded-2xl overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-50 text-slate-500 font-semibold"><tr><th class="text-left p-3">Data</th><th class="text-left p-3">Item</th><th class="text-left p-3">Tipo</th><th class="text-right p-3">Qtd</th><th class="text-left p-3">Motivo</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">
+                ${state.stockMovements.slice().reverse().map(m => `<tr><td class="p-3 tabular-nums text-slate-500">${esc(m.date||'')}</td><td class="p-3 font-bold">${esc(m.itemName||'')}</td><td class="p-3">${esc(m.kind||'')}</td><td class="p-3 text-right tabular-nums">${esc(String(m.qty||0))}</td><td class="p-3 text-slate-600">${esc(m.reason||'—')}</td></tr>`).join('') || '<tr><td colspan="5" class="p-4 text-slate-400">Nenhuma movimentação registrada.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        ` : stockSubView === 'defeitos' ? `
+          <div class="bg-white border border-slate-200 rounded-2xl overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-50 text-slate-500 font-semibold"><tr><th class="text-left p-3">Data</th><th class="text-left p-3">Peça</th><th class="text-left p-3">SKU</th><th class="text-right p-3">Qtd</th><th class="text-left p-3">Motivo</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">
+                ${state.defectiveParts.slice().reverse().map(d => `<tr><td class="p-3 tabular-nums text-slate-500">${esc(d.date||'')}</td><td class="p-3 font-bold">${esc(d.name||'')}</td><td class="p-3 tabular-nums">${esc(d.sku||'—')}</td><td class="p-3 text-right tabular-nums">${esc(String(d.qty||1))}</td><td class="p-3 text-slate-600">${esc(d.reason||'Defeito')}</td></tr>`).join('') || '<tr><td colspan="5" class="p-4 text-slate-400">Nenhuma peça defeituosa registrada.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        ` : stockSubView === 'servicos' ? `
+          <div class="bg-white border border-slate-200 rounded-2xl overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-50 text-slate-500 font-semibold"><tr><th class="text-left p-3">Data</th><th class="text-left p-3">Serviço</th><th class="text-left p-3">Técnico</th><th class="text-left p-3">Garantia</th><th class="text-right p-3">Valor</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">
+                ${state.serviceHistory.slice().reverse().map(s => `<tr><td class="p-3 tabular-nums text-slate-500">${esc(s.date||'')}</td><td class="p-3 font-bold">${esc(s.name||'')}</td><td class="p-3">${esc(s.tech||'—')}</td><td class="p-3">${esc(String(s.warrantyDays||0))} dias</td><td class="p-3 text-right tabular-nums">${fmtBRL(s.price||0)}</td></tr>`).join('') || '<tr><td colspan="5" class="p-4 text-slate-400">Nenhum serviço registrado no histórico.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        ` : `
+          <div class="bg-white border border-slate-200 rounded-2xl overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-50 text-slate-500 font-semibold"><tr><th class="text-left p-3">Item</th><th class="text-left p-3">SKU / Código</th><th class="text-left p-3">Detalhes</th><th class="text-right p-3">Custo</th><th class="text-right p-3">Venda</th><th class="text-right p-3">Margem</th><th class="text-right p-3">Estoque</th><th class="text-right p-3">Ações</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">
+                ${list.map(i => {
+                  const minSt = Number(i.minStock ?? 2);
+                  const isLow = i.type !== 'Serviço' && Number(i.stock || 0) <= minSt;
+                  const details = i.type === 'Serviço'
+                    ? [i.category, i.tech ? 'Téc: ' + i.tech : '', i.warrantyDays ? i.warrantyDays + 'd' : ''].filter(Boolean).join(' • ')
+                    : [i.category, i.brand, i.compatibleModels ? 'Comp: ' + i.compatibleModels : '', i.warrantyDays ? i.warrantyDays + 'd' : ''].filter(Boolean).join(' • ');
+                  return `<tr>
+                    <td class="p-3 font-bold">
+                      <div class="flex items-center gap-2">
+                        ${i.photo ? `<img src="${esc(i.photo)}" alt="" class="w-8 h-8 rounded-lg object-cover border border-slate-200 shrink-0" />` : ''}
+                        <div>
+                          <div>${esc(i.name)} <span class="text-[10px] font-semibold text-cyan-600">(${esc(i.type)})</span></div>
+                          ${isLow ? `<span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">Estoque baixo (mín ${minSt})</span>` : ''}
+                        </div>
+                      </div>
+                    </td>
+                    <td class="p-3 tabular-nums text-slate-500">${esc(i.sku || i.internalCode || '—')}</td>
+                    <td class="p-3 text-slate-500 max-w-[220px] truncate">${esc(details || '—')}</td>
+                    <td class="p-3 text-right tabular-nums">${fmtBRL(i.cost)}</td>
+                    <td class="p-3 text-right font-bold tabular-nums">${fmtBRL(i.price)}</td>
+                    <td class="p-3 text-right tabular-nums text-emerald-700 font-semibold">${calcMarginPct(i.cost, i.price)}</td>
+                    <td class="p-3 text-right tabular-nums ${isLow ? 'text-amber-700 font-extrabold' : ''}">${i.type==='Serviço'?'—':i.stock}</td>
+                    <td class="p-3 text-right whitespace-nowrap space-x-2">
+                      ${i.type !== 'Serviço' ? `<button onclick="openStockMoveModal('${i.id}')" class="text-blue-600 font-bold hover:underline">Mov</button>` : ''}
+                      ${i.type === 'Peça' ? `<button onclick="markDefectivePart('${i.id}')" class="text-amber-700 font-bold hover:underline">Defeito</button>` : ''}
+                      <button onclick="printItemLabel('${i.id}')" class="text-slate-700 font-bold hover:underline">Etiqueta</button>
+                      <button onclick="confirmDeleteItem('${i.id}')" class="text-rose-600 font-bold hover:underline">Excluir</button>
+                    </td>
+                  </tr>`;
+                }).join('') || '<tr><td colspan="8" class="p-4 text-slate-400">Nenhum item cadastrado.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        `}
       `;
     }
 
+    function openStockMoveModal(id) {
+      const it = state.items.find(x => x.id === id);
+      if (!it) return;
+      openModal(`
+        <h3 class="text-base font-extrabold text-slate-900 mb-2">Movimentar Estoque — ${esc(it.name)}</h3>
+        <div class="space-y-2.5 text-xs">
+          <select id="mov-kind" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            <option value="Entrada">Entrada de estoque</option>
+            <option value="Saída">Saída de estoque</option>
+          </select>
+          <input id="mov-qty" type="number" min="1" value="1" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+          <input id="mov-reason" placeholder="Motivo (compra, ajuste, devolução...)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Cancelar</button>
+            <button onclick="applyStockMove('${it.id}')" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold">Confirmar</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function applyStockMove(id) {
+      ensureStockCollections();
+      const it = state.items.find(x => x.id === id);
+      if (!it) return;
+      const kind = document.getElementById('mov-kind').value;
+      const qty = Math.max(1, parseInt(document.getElementById('mov-qty').value || '1', 10));
+      const reason = document.getElementById('mov-reason').value.trim() || kind;
+      if (kind === 'Saída' && Number(it.stock || 0) < qty) {
+        return toast('Estoque insuficiente para saída.', 'warning');
+      }
+      it.stock = kind === 'Entrada' ? Number(it.stock || 0) + qty : Number(it.stock || 0) - qty;
+      state.stockMovements.push({ id: 'm-' + Date.now(), date: new Date().toLocaleString('pt-BR'), itemId: it.id, itemName: it.name, kind, qty, reason });
+      saveState(); closeModal(); renderEstoque(); toast('Movimentação registrada!', 'success');
+    }
+
+    function markDefectivePart(id) {
+      ensureStockCollections();
+      const it = state.items.find(x => x.id === id);
+      if (!it || Number(it.stock || 0) <= 0) return toast('Sem peça disponível para marcar defeito.', 'warning');
+      it.stock = Number(it.stock || 0) - 1;
+      state.defectiveParts.push({ id: 'def-' + Date.now(), date: new Date().toLocaleString('pt-BR'), itemId: it.id, name: it.name, sku: it.sku || '', qty: 1, reason: 'Marcada como defeituosa' });
+      state.stockMovements.push({ id: 'm-' + Date.now(), date: new Date().toLocaleString('pt-BR'), itemId: it.id, itemName: it.name, kind: 'Defeito', qty: 1, reason: 'Baixa para peças defeituosas' });
+      saveState(); renderEstoque(); toast('Peça movida para Defeituosas!', 'success');
+    }
+
+    function printItemLabel(id) {
+      const it = state.items.find(x => x.id === id);
+      if (!it) return;
+      const win = window.open('', '_blank', 'width=340,height=220');
+      if (!win) return toast('Permita pop-ups para imprimir etiqueta.', 'warning');
+      win.document.write(`<html><body style="font-family:sans-serif;padding:12px;text-align:center;">
+        <div style="font-weight:800;font-size:13px;">${esc(it.name)}</div>
+        <div style="font-size:11px;color:#475569;margin:4px 0;">SKU: ${esc(it.sku || it.internalCode || '—')}</div>
+        <div style="font-weight:800;font-size:16px;">${fmtBRL(it.price)}</div>
+        <script>window.print();setTimeout(()=>window.close(),300);<\/script>
+      </body></html>`);
+      win.document.close();
+    }
+
     function openItemModal() {
+      itemPhotoDraft = '';
       openModal(`
         <h3 class="text-base font-extrabold text-slate-900 mb-3">Novo Item de Estoque</h3>
-        <div class="space-y-2.5 text-xs">
-          <select id="it-type" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"><option>Produto</option><option>Peça</option><option>Serviço</option></select>
-          <input id="it-name" placeholder="Nome *" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
-          <input id="it-sku" placeholder="SKU / Código de barras" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
-          <div class="grid grid-cols-3 gap-2">
-            <input id="it-cost" type="number" step="0.01" placeholder="Custo (R$)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
-            <input id="it-price" type="number" step="0.01" placeholder="Venda (R$) *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
-            <input id="it-stock" type="number" placeholder="Qtd" value="1" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+        <div class="space-y-2.5 text-xs max-h-[80vh] overflow-y-auto pr-1">
+          <div class="grid grid-cols-2 gap-2">
+            <select id="it-type" onchange="updateItemModalFields()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              <option>Produto</option><option>Peça</option><option>Serviço</option>
+            </select>
+            <input id="it-name" placeholder="Nome *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
           </div>
+
+          <div id="it-grp-product" class="grid grid-cols-3 gap-2">
+            <input id="it-sku" placeholder="SKU / Código de barras" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input id="it-category" placeholder="Categoria" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input id="it-brand" placeholder="Marca" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          </div>
+
+          <div id="it-grp-part" class="hidden grid grid-cols-3 gap-2">
+            <input id="it-compat" placeholder="Modelos compatíveis" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input id="it-mfg-code" placeholder="Código do fabricante" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input id="it-warranty-part" type="number" placeholder="Garantia peça (dias)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+          </div>
+
+          <div id="it-grp-service" class="hidden space-y-2">
+            <div class="grid grid-cols-3 gap-2">
+              <input id="it-internal-code" placeholder="Código interno" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+              <input id="it-service-cat" placeholder="Categoria do serviço" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+              <input id="it-warranty-svc" type="number" placeholder="Garantia serviço (dias)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="it-tech" placeholder="Técnico responsável" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+              <input id="it-desc" placeholder="Descrição do serviço" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2">
+            <input id="it-cost" type="number" step="0.01" oninput="updateItemModalFields()" placeholder="Custo (R$)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+            <input id="it-price" type="number" step="0.01" oninput="updateItemModalFields()" placeholder="Venda (R$) *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+            <div id="it-grp-stock" class="contents">
+              <input id="it-stock" type="number" placeholder="Qtd *" value="1" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+              <input id="it-min-stock" type="number" placeholder="Est. mín." value="2" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+            <span class="font-semibold text-emerald-800">Margem de lucro estimada</span>
+            <span id="it-margin-preview" class="font-extrabold text-emerald-900 tabular-nums">0.0%</span>
+          </div>
+
+          <div id="it-grp-media" class="space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <input id="it-supplier" placeholder="Fornecedor" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+              <input id="it-photo" placeholder="URL da foto ou imagem" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            </div>
+            <div class="flex items-center gap-3">
+              <input type="file" accept="image/*" onchange="handleItemPhotoFile(this)" class="text-[11px] text-slate-600" />
+              <img id="it-photo-preview" src="" alt="" class="hidden w-10 h-10 rounded-lg object-cover border border-slate-200" />
+            </div>
+          </div>
+
           <div class="flex justify-end gap-2 pt-2">
             <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Cancelar</button>
             <button onclick="saveItem()" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold">Salvar</button>
           </div>
         </div>
       `);
+      updateItemModalFields();
     }
 
     function saveItem() {
+      ensureStockCollections();
+      const type = document.getElementById('it-type').value;
       const name = document.getElementById('it-name').value.trim();
       const price = parseFloat(document.getElementById('it-price').value || '0');
       if (!name || price <= 0) return toast('Informe nome e preço de venda.', 'warning');
-      state.items.push({
+
+      const cost = parseFloat(document.getElementById('it-cost').value || '0') || 0;
+      const isService = type === 'Serviço';
+      const stock = isService ? 0 : (parseInt(document.getElementById('it-stock')?.value || '0', 10) || 0);
+      const minStock = isService ? 0 : (parseInt(document.getElementById('it-min-stock')?.value || '2', 10) || 0);
+      const skuRaw = document.getElementById('it-sku')?.value.trim() || '';
+      const internalCode = document.getElementById('it-internal-code')?.value.trim() || '';
+      const sku = isService ? (internalCode || skuRaw) : (skuRaw || String(Math.floor(789000000000 + Math.random() * 99999999)));
+      const warrantyDays = parseInt((isService ? document.getElementById('it-warranty-svc')?.value : document.getElementById('it-warranty-part')?.value) || '0', 10) || 0;
+      const photo = (document.getElementById('it-photo')?.value.trim() || itemPhotoDraft || '');
+      const tech = document.getElementById('it-tech')?.value.trim() || '';
+
+      const item = {
         id: 'i-' + Date.now(),
-        type: document.getElementById('it-type').value,
+        type,
         name,
-        sku: document.getElementById('it-sku').value.trim() || String(Math.floor(789000000000 + Math.random() * 99999999)),
-        cost: parseFloat(document.getElementById('it-cost').value || '0'),
+        sku,
+        internalCode,
+        category: (isService ? document.getElementById('it-service-cat')?.value : document.getElementById('it-category')?.value)?.trim() || '',
+        brand: document.getElementById('it-brand')?.value.trim() || '',
+        compatibleModels: document.getElementById('it-compat')?.value.trim() || '',
+        manufacturerCode: document.getElementById('it-mfg-code')?.value.trim() || '',
+        supplier: document.getElementById('it-supplier')?.value.trim() || '',
+        description: document.getElementById('it-desc')?.value.trim() || '',
+        tech,
+        warrantyDays,
+        photo,
+        cost,
         price,
-        stock: parseInt(document.getElementById('it-stock').value || '0', 10),
-        minStock: 2
-      });
+        stock,
+        minStock
+      };
+
+      state.items.push(item);
+      if (!isService && stock > 0) {
+        state.stockMovements.push({ id: 'm-' + Date.now(), date: new Date().toLocaleString('pt-BR'), itemId: item.id, itemName: item.name, kind: 'Entrada', qty: stock, reason: 'Cadastro inicial' });
+      }
+      if (isService) {
+        state.serviceHistory.push({ id: 'svc-' + Date.now(), date: new Date().toLocaleString('pt-BR'), name: item.name, tech, warrantyDays, price });
+      }
       saveState(); closeModal(); renderEstoque(); toast('Item adicionado!', 'success');
     }
-
     // =========================================================================
     // CONFIGURAÇÕES, USUÁRIOS, BACKUP & AUDITORIA
     // =========================================================================
