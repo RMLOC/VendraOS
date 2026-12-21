@@ -395,7 +395,8 @@
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-Vendra-Role': currentUser?.role || 'Sistema'
+            'X-Vendra-Role': currentUser?.role || 'Sistema',
+            ...(window.__vendraAdminAuth ? { 'Authorization': window.__vendraAdminAuth } : {})
           },
           body: JSON.stringify({
             storeId: 'default',
