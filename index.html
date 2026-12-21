@@ -1028,7 +1028,7 @@
               <div class="text-slate-600"><b>Defeito:</b> ${esc(o.defect || '—')}</div>
               <div class="flex justify-between items-center pt-2 border-t border-slate-100">
                 <span class="font-extrabold text-slate-900 tabular-nums">${fmtBRL(total)}</span>
-                <button onclick="sendOSWhatsApp('${o.id}')" class="text-emerald-600 font-bold hover:underline">WhatsApp</button>
+                <div class="flex items-center gap-3"><button onclick="sendOSWhatsApp('${o.id}')" class="text-emerald-600 font-bold hover:underline">WhatsApp</button><button onclick="confirmDeleteOS('${o.id}')" class="text-rose-600 font-bold hover:underline">Excluir</button></div>
               </div>
             </div>`;
           }).join('') || '<p class="text-xs text-slate-400">Nenhuma OS cadastrada.</p>'}
@@ -1083,6 +1083,54 @@
       });
       saveState(); closeModal(); navigate('os'); toast('OS criada!', 'success');
     }
+    function confirmDeleteOS(id) {
+      const o = (state.orders || []).find(x => x.id === id);
+      if (!o) return;
+      openModal(
+        '<h3 class="text-base font-extrabold text-slate-900 mb-2">Excluir OS #' + esc(String(o.number)) + '?</h3>' +
+        '<p class="text-xs text-slate-600 mb-4">Tem certeza que deseja excluir a OS de <b>' + esc(o.device || '') + '</b>?</p>' +
+        '<div class="flex justify-end gap-2 text-xs">' +
+          '<button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Cancelar</button>' +
+          '<button onclick="deleteOS(\'' + esc(o.id) + '\')" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-bold">Excluir Definitivamente</button>' +
+        '</div>'
+      );
+    }
+
+    function deleteOS(id) {
+      const before = (state.orders || []).length;
+      state.orders = (state.orders || []).filter(x => x.id !== id);
+      if (state.orders.length === before) return;
+      if (typeof logAudit === 'function') logAudit('Excluir OS', id);
+      saveState();
+      closeModal();
+      navigate('os');
+      toast('OS excluída.', 'success');
+    }
+
+    function confirmDeleteItem(id) {
+      const it = (state.items || []).find(x => x.id === id);
+      if (!it) return;
+      openModal(
+        '<h3 class="text-base font-extrabold text-slate-900 mb-2">Excluir item?</h3>' +
+        '<p class="text-xs text-slate-600 mb-4">Tem certeza que deseja remover <b>' + esc(it.name || '') + '</b> do estoque?</p>' +
+        '<div class="flex justify-end gap-2 text-xs">' +
+          '<button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Cancelar</button>' +
+          '<button onclick="deleteItem(\'' + esc(it.id) + '\')" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-bold">Excluir Definitivamente</button>' +
+        '</div>'
+      );
+    }
+
+    function deleteItem(id) {
+      const before = (state.items || []).length;
+      state.items = (state.items || []).filter(x => x.id !== id);
+      if (state.items.length === before) return;
+      if (typeof logAudit === 'function') logAudit('Excluir Item', id);
+      saveState();
+      closeModal();
+      renderEstoque();
+      toast('Item removido do estoque.', 'success');
+    }
+
 
     function renderEstoque() {
       const list = state.items.filter(i => stockTab === 'Todos' || i.type === stockTab);
@@ -1095,9 +1143,9 @@
         </div>
         <div class="bg-white border border-slate-200 rounded-2xl overflow-x-auto">
           <table class="w-full text-xs">
-            <thead class="bg-slate-50 text-slate-500 font-semibold"><tr><th class="text-left p-3">Item</th><th class="text-left p-3">SKU</th><th class="text-right p-3">Custo</th><th class="text-right p-3">Venda</th><th class="text-right p-3">Estoque</th></tr></thead>
+            <thead class="bg-slate-50 text-slate-500 font-semibold"><tr><th class="text-left p-3">Item</th><th class="text-left p-3">SKU</th><th class="text-right p-3">Custo</th><th class="text-right p-3">Venda</th><th class="text-right p-3">Estoque</th><th class="text-right p-3">Ações</th></tr></thead>
             <tbody class="divide-y divide-slate-100">
-              ${list.map(i => `<tr><td class="p-3 font-bold">${esc(i.name)} <span class="text-[10px] font-semibold text-cyan-600">(${esc(i.type)})</span></td><td class="p-3 tabular-nums text-slate-500">${esc(i.sku||'—')}</td><td class="p-3 text-right tabular-nums">${fmtBRL(i.cost)}</td><td class="p-3 text-right font-bold tabular-nums">${fmtBRL(i.price)}</td><td class="p-3 text-right tabular-nums">${i.type==='Serviço'?'—':i.stock}</td></tr>`).join('')}
+              ${list.map(i => `<tr><td class="p-3 font-bold">${esc(i.name)} <span class="text-[10px] font-semibold text-cyan-600">(${esc(i.type)})</span></td><td class="p-3 tabular-nums text-slate-500">${esc(i.sku||'—')}</td><td class="p-3 text-right tabular-nums">${fmtBRL(i.cost)}</td><td class="p-3 text-right font-bold tabular-nums">${fmtBRL(i.price)}</td><td class="p-3 text-right tabular-nums">${i.type==='Serviço'?'—':i.stock}</td><td class="p-3 text-right"><button onclick="confirmDeleteItem('${i.id}')" class="text-rose-600 font-bold hover:underline">Excluir</button></td></tr>`).join('')}
             </tbody>
           </table>
         </div>
