@@ -1785,9 +1785,255 @@
     // =========================================================================
     // CONFIGURAÇÕES, USUÁRIOS, BACKUP & AUDITORIA
     // =========================================================================
+    let accessTab = 'usuarios';
+    let selectedPermRole = 'Gerente';
+
+    const ACCESS_MODULES = ['PDV', 'OS', 'Estoque', 'Clientes', 'Financeiro', 'Relatórios', 'Configurações'];
+    const SPECIAL_PERMS = [
+      { key: 'maxDiscountPct', label: 'Limite de desconto (%)', type: 'number' },
+      { key: 'cancelSale', label: 'Cancelar vendas' },
+      { key: 'refundPayment', label: 'Excluir ou estornar pagamentos' },
+      { key: 'cashSangria', label: 'Realizar sangria no caixa' },
+      { key: 'editPrice', label: 'Alterar preços de produtos' },
+      { key: 'editCost', label: 'Alterar custos de compra' },
+      { key: 'manualStockAdjust', label: 'Ajustar estoque manualmente' },
+      { key: 'deleteClient', label: 'Excluir clientes' },
+      { key: 'cancelOS', label: 'Cancelar Ordens de Serviço' },
+      { key: 'editApprovedOS', label: 'Alterar valores de OS após aprovação' },
+      { key: 'viewProfitCost', label: 'Visualizar lucro e custos' },
+      { key: 'viewFinance', label: 'Consultar movimentações financeiras' },
+      { key: 'exportReports', label: 'Exportar relatórios' },
+      { key: 'backupRestore', label: 'Fazer backup e restaurar dados' },
+      { key: 'manageUsers', label: 'Criar e excluir usuários' },
+      { key: 'managePermissions', label: 'Alterar permissões de outros usuários' }
+    ];
+
+    function defaultRoleMatrix(role) {
+      const isAdmin = role === 'Administrador';
+      const isManager = role === 'Gerente';
+      const isTech = role === 'Técnico';
+      const modules = {};
+      ACCESS_MODULES.forEach(m => {
+        modules[m] = {
+          view: true,
+          edit: isAdmin || isManager || (role === 'Vendedor' && (m === 'PDV' || m === 'Clientes')) || (isTech && (m === 'OS' || m === 'Estoque')),
+          delete: isAdmin || (isManager && m !== 'Configurações')
+        };
+      });
+      return {
+        modules,
+        special: {
+          maxDiscountPct: isAdmin ? 100 : isManager ? 20 : 5,
+          cancelSale: isAdmin || isManager,
+          refundPayment: isAdmin || isManager,
+          cashSangria: isAdmin || isManager,
+          editPrice: isAdmin || isManager,
+          editCost: isAdmin,
+          manualStockAdjust: isAdmin || isManager || isTech,
+          deleteClient: isAdmin || isManager,
+          cancelOS: isAdmin || isManager,
+          editApprovedOS: isAdmin || isManager,
+          viewProfitCost: isAdmin || isManager,
+          viewFinance: isAdmin || isManager,
+          exportReports: isAdmin || isManager,
+          backupRestore: isAdmin,
+          manageUsers: isAdmin,
+          managePermissions: isAdmin
+        }
+      };
+    }
+
+    function ensureAccessState() {
+      if (!state.rolePermissions || typeof state.rolePermissions !== 'object') {
+        state.rolePermissions = {};
+      }
+      ['Administrador', 'Gerente', 'Vendedor', 'Técnico', 'Operador'].forEach(r => {
+        if (!state.rolePermissions[r]) state.rolePermissions[r] = defaultRoleMatrix(r);
+      });
+      if (!Array.isArray(state.sessions)) state.sessions = [];
+      (state.users || []).forEach(u => {
+        if (!u.createdAt) u.createdAt = new Date().toISOString().slice(0, 10);
+        if (typeof u.active !== 'boolean') u.active = !u.blocked;
+      });
+    }
+
+    function canPerform(action, meta = {}) {
+      ensureAccessState();
+      if (!currentUser) return false;
+      if (currentUser.role === 'Administrador') return true;
+      const profile = state.rolePermissions[currentUser.role] || defaultRoleMatrix(currentUser.role);
+      if (action === 'discountPct') {
+        const limit = Number(profile.special?.maxDiscountPct ?? 0);
+        return Number(meta.pct || 0) <= limit;
+      }
+      return Boolean(profile.special?.[action]);
+    }
+
+    function registerUserSession(user) {
+      ensureAccessState();
+      const now = new Date().toISOString();
+      user.lastLoginAt = now;
+      state.sessions.unshift({
+        id: 'ses-' + Date.now(),
+        userId: user.id,
+        userName: user.name,
+        role: user.role,
+        startedAt: now,
+        lastActiveAt: now,
+        device: navigator.userAgent.slice(0, 60),
+        active: true
+      });
+      if (state.sessions.length > 50) state.sessions.length = 50;
+      saveState();
+    }
+
+    function endSession(sessionId) {
+      ensureAccessState();
+      const s = state.sessions.find(x => x.id === sessionId);
+      if (!s) return;
+      s.active = false;
+      s.endedAt = new Date().toISOString();
+      if (currentUser && s.userId === currentUser.id) {
+        logAudit('Sessão Encerrada', s.userName);
+        saveState();
+        currentUser = null;
+        showLoginOverlay();
+        return;
+      }
+      logAudit('Sessão Encerrada', `${s.userName} (${sessionId})`);
+      saveState();
+      renderConfig();
+      toast('Sessão encerrada.', 'success');
+    }
+
+    let accessTab = 'usuarios';
+    let selectedPermRole = 'Gerente';
+
+    const ACCESS_MODULES = ['PDV', 'OS', 'Estoque', 'Clientes', 'Financeiro', 'Relatórios', 'Configurações'];
+    const SPECIAL_PERMS = [
+      { key: 'maxDiscountPct', label: 'Limite de desconto (%)', type: 'number' },
+      { key: 'cancelSale', label: 'Cancelar vendas' },
+      { key: 'refundPayment', label: 'Excluir ou estornar pagamentos' },
+      { key: 'cashSangria', label: 'Realizar sangria no caixa' },
+      { key: 'editPrice', label: 'Alterar preços de produtos' },
+      { key: 'editCost', label: 'Alterar custos de compra' },
+      { key: 'manualStockAdjust', label: 'Ajustar estoque manualmente' },
+      { key: 'deleteClient', label: 'Excluir clientes' },
+      { key: 'cancelOS', label: 'Cancelar Ordens de Serviço' },
+      { key: 'editApprovedOS', label: 'Alterar valores de OS após aprovação' },
+      { key: 'viewProfitCost', label: 'Visualizar lucro e custos' },
+      { key: 'viewFinance', label: 'Consultar movimentações financeiras' },
+      { key: 'exportReports', label: 'Exportar relatórios' },
+      { key: 'backupRestore', label: 'Fazer backup e restaurar dados' },
+      { key: 'manageUsers', label: 'Criar e excluir usuários' },
+      { key: 'managePermissions', label: 'Alterar permissões de outros usuários' }
+    ];
+
+    function defaultRoleMatrix(role) {
+      const isAdmin = role === 'Administrador';
+      const isManager = role === 'Gerente';
+      const isTech = role === 'Técnico';
+      const modules = {};
+      ACCESS_MODULES.forEach(m => {
+        modules[m] = {
+          view: true,
+          edit: isAdmin || isManager || (role === 'Vendedor' && (m === 'PDV' || m === 'Clientes')) || (isTech && (m === 'OS' || m === 'Estoque')),
+          delete: isAdmin || (isManager && m !== 'Configurações')
+        };
+      });
+      return {
+        modules,
+        special: {
+          maxDiscountPct: isAdmin ? 100 : isManager ? 20 : 5,
+          cancelSale: isAdmin || isManager,
+          refundPayment: isAdmin || isManager,
+          cashSangria: isAdmin || isManager,
+          editPrice: isAdmin || isManager,
+          editCost: isAdmin,
+          manualStockAdjust: isAdmin || isManager || isTech,
+          deleteClient: isAdmin || isManager,
+          cancelOS: isAdmin || isManager,
+          editApprovedOS: isAdmin || isManager,
+          viewProfitCost: isAdmin || isManager,
+          viewFinance: isAdmin || isManager,
+          exportReports: isAdmin || isManager,
+          backupRestore: isAdmin,
+          manageUsers: isAdmin,
+          managePermissions: isAdmin
+        }
+      };
+    }
+
+    function ensureAccessState() {
+      if (!state.rolePermissions || typeof state.rolePermissions !== 'object') {
+        state.rolePermissions = {};
+      }
+      ['Administrador', 'Gerente', 'Vendedor', 'Técnico', 'Operador'].forEach(r => {
+        if (!state.rolePermissions[r]) state.rolePermissions[r] = defaultRoleMatrix(r);
+      });
+      if (!Array.isArray(state.sessions)) state.sessions = [];
+      (state.users || []).forEach(u => {
+        if (!u.createdAt) u.createdAt = new Date().toISOString().slice(0, 10);
+        if (typeof u.active !== 'boolean') u.active = !u.blocked;
+      });
+    }
+
+    function canPerform(action, meta = {}) {
+      ensureAccessState();
+      if (!currentUser) return false;
+      if (currentUser.role === 'Administrador') return true;
+      const profile = state.rolePermissions[currentUser.role] || defaultRoleMatrix(currentUser.role);
+      if (action === 'discountPct') {
+        const limit = Number(profile.special?.maxDiscountPct ?? 0);
+        return Number(meta.pct || 0) <= limit;
+      }
+      return Boolean(profile.special?.[action]);
+    }
+
+    function registerUserSession(user) {
+      ensureAccessState();
+      const now = new Date().toISOString();
+      user.lastLoginAt = now;
+      state.sessions.unshift({
+        id: 'ses-' + Date.now(),
+        userId: user.id,
+        userName: user.name,
+        role: user.role,
+        startedAt: now,
+        lastActiveAt: now,
+        device: navigator.userAgent.slice(0, 60),
+        active: true
+      });
+      if (state.sessions.length > 50) state.sessions.length = 50;
+      saveState();
+    }
+
+    function endSession(sessionId) {
+      ensureAccessState();
+      const s = state.sessions.find(x => x.id === sessionId);
+      if (!s) return;
+      s.active = false;
+      s.endedAt = new Date().toISOString();
+      if (currentUser && s.userId === currentUser.id) {
+        logAudit('Sessão Encerrada', s.userName);
+        saveState();
+        currentUser = null;
+        showLoginOverlay();
+        return;
+      }
+      logAudit('Sessão Encerrada', `${s.userName} (${sessionId})`);
+      saveState();
+      renderConfig();
+      toast('Sessão encerrada.', 'success');
+    }
+
     function renderConfig() {
+      ensureAccessState();
+      const activeSessions = state.sessions.filter(s => s.active);
+      const permRole = state.rolePermissions[selectedPermRole] || defaultRoleMatrix(selectedPermRole);
+
       document.getElementById('app-content').innerHTML = `
-        <div class="grid lg:grid-cols-2 gap-5 text-xs">
+        <div class="grid lg:grid-cols-2 gap-5 text-xs mb-5">
           <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
             <h3 class="text-sm font-extrabold text-slate-900">Dados da Loja</h3>
             <div><label class="font-semibold text-slate-600 block mb-1">Nome da Loja</label><input id="cfg-name" value="${esc(state.store.name)}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" /></div>
@@ -1812,55 +2058,238 @@
                 <input id="bkp-time-2" type="time" value="${esc((state.backupConfig?.times || ['12:00','17:00'])[1] || '17:00')}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
               </div>
             </div>
-            <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
-              <input id="bkp-enabled" type="checkbox" ${state.backupConfig?.enabled !== false ? 'checked' : ''} />
-              Ativar backup automático diário (12:00 e 17:00)
+            <label class="flex items-center gap-2 font-semibold text-slate-700">
+              <input id="bkp-enabled" type="checkbox" ${state.backupConfig?.enabled ? 'checked' : ''} />
+              Ativar backup automático diário
             </label>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="saveBackupConfig()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-2 rounded-xl">Salvar Horários</button>
-              <button onclick="openAdminConfirmModal('Enviar Backup Agora','Digite a senha do Administrador para enviar o snapshot atual para a nuvem.',()=>sendCloudBackup(false,'Manual'))" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-xl">☁️ Subir Agora</button>
-              <button onclick="openAdminConfirmModal('Baixar Backup JSON','Digite a senha do Administrador para exportar os dados.',exportBackupJSON)" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-3.5 py-2 rounded-xl">⬇️ Exportar JSON</button>
-              <label class="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold px-3.5 py-2 rounded-xl cursor-pointer">
-                ⬆️ Importar JSON
-                <input type="file" accept=".json,application/json" class="hidden" onchange="importBackupJSON(this)" />
-              </label>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="saveBackupConfig()" class="bg-slate-900 text-white font-bold px-3 py-2 rounded-xl">Salvar Backup</button>
+              <button onclick="runManualCloudBackup()" class="bg-blue-600 text-white font-bold px-3 py-2 rounded-xl">Backup Agora</button>
             </div>
-            <div class="pt-2 border-t border-slate-100">
-              <div class="font-bold text-slate-700 mb-1.5">Histórico de Backups (${state.backupHistory.length})</div>
-              <div class="space-y-1 max-h-28 overflow-y-auto">
-                ${state.backupHistory.slice(0, 6).map(b => `<div class="flex justify-between p-1.5 rounded bg-slate-50"><span>${esc(b.type)} — <b>${esc(b.status)}</b></span><span class="text-slate-400 tabular-nums">${new Date(b.date).toLocaleString('pt-BR')}</span></div>`).join('') || '<p class="text-slate-400">Nenhum backup registrado.</p>'}
-              </div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-slate-900">Controle de Acesso, Perfis &amp; Sessões</h3>
+            <div class="flex flex-wrap gap-1.5">
+              ${[
+                ['usuarios', '1. Usuários'],
+                ['perfis', '2. Perfis'],
+                ['permissoes', '3. Permissões'],
+                ['sessoes', '4. Sessões']
+              ].map(([id, label]) => `<button onclick="accessTab='${id}';renderConfig();" class="px-3 py-1.5 rounded-xl font-bold ${accessTab===id?'bg-slate-900 text-white':'bg-slate-100 text-slate-600'}">${label}</button>`).join('')}
             </div>
           </div>
 
-          <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 lg:col-span-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-sm font-extrabold text-slate-900">Usuários &amp; Permissões</h3>
-            </div>
-            <div class="grid sm:grid-cols-4 gap-2">
-              <input id="usr-name" placeholder="Nome do usuário *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
-              <select id="usr-role" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"><option>Técnico</option><option>Vendedor</option><option>Administrador</option></select>
-              <input id="usr-pass" type="password" placeholder="Senha / PIN *" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
-              <button onclick="addUser()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl">+ Adicionar</button>
-            </div>
-            <div class="divide-y divide-slate-100">
-              ${state.users.map(u => `
-                <div class="flex items-center justify-between py-2.5">
-                  <div>
-                    <span class="font-bold text-slate-900">${esc(u.name)}</span>
-                    <span class="ml-2 text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">${esc(u.role)}</span>
-                    ${u.blocked ? '<span class="ml-1 text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold">Bloqueado</span>' : ''}
+          ${accessTab === 'usuarios' ? `
+            <div class="grid lg:grid-cols-3 gap-4">
+              <div class="space-y-2 border border-slate-200 rounded-xl p-3 bg-slate-50/60">
+                <div class="font-bold text-slate-800">Novo Usuário</div>
+                <input id="usr-name" placeholder="Nome completo *" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2" />
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="usr-user" placeholder="Usuário" class="bg-white border border-slate-200 rounded-xl px-3 py-2" />
+                  <input id="usr-job" placeholder="Cargo / Função" class="bg-white border border-slate-200 rounded-xl px-3 py-2" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="usr-email" placeholder="E-mail" class="bg-white border border-slate-200 rounded-xl px-3 py-2" />
+                  <input id="usr-phone" placeholder="Telefone" class="bg-white border border-slate-200 rounded-xl px-3 py-2" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <select id="usr-role" class="bg-white border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+                    <option>Administrador</option><option>Gerente</option><option>Vendedor</option><option>Técnico</option><option>Operador</option>
+                  </select>
+                  <input id="usr-pass" type="password" placeholder="Senha / PIN (mín. 4) *" class="bg-white border border-slate-200 rounded-xl px-3 py-2" />
+                </div>
+                <input id="usr-avatar" placeholder="Foto de perfil (URL)" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2" />
+                <button onclick="addUser()" class="w-full bg-blue-600 text-white font-bold py-2 rounded-xl">Cadastrar Usuário</button>
+              </div>
+
+              <div class="lg:col-span-2 space-y-2">
+                ${(state.users || []).map(u => `
+                  <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-white">
+                    <div class="flex items-center gap-2.5">
+                      ${u.avatar ? `<img src="${esc(u.avatar)}" alt="" class="w-9 h-9 rounded-full object-cover border border-slate-200" />` : `<div class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center font-extrabold text-slate-600">${esc((u.name||'U')[0])}</div>`}
+                      <div>
+                        <div class="font-bold text-slate-900">${esc(u.name)} <span class="text-[10px] text-blue-600">(${esc(u.role)})</span></div>
+                        <div class="text-[10px] text-slate-500">${esc(u.jobTitle || 'Sem cargo')} • ${u.blocked || u.active === false ? '<b class="text-rose-600">Inativo/Bloqueado</b>' : '<b class="text-emerald-600">Ativo</b>'} • Cad: ${esc(u.createdAt || '—')} • Últ. acesso: ${esc((u.lastLoginAt || '').slice(0,16).replace('T',' ') || '—')}</div>
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button onclick="openEditUserModal('${u.id}')" class="text-blue-600 font-semibold hover:underline">Editar</button>
+                      <button onclick="resetUserPassword('${u.id}')" class="text-slate-700 font-semibold hover:underline">Redefinir senha</button>
+                      ${u.id !== currentUser?.id ? `<button onclick="toggleBlockUser('${u.id}')" class="font-semibold ${u.blocked ? 'text-emerald-600' : 'text-amber-600'} hover:underline">${u.blocked ? 'Desbloquear' : 'Bloquear'}</button>` : '<span class="text-slate-400">(Você)</span>'}
+                    </div>
                   </div>
-                  ${u.id !== currentUser?.id ? `<button onclick="toggleBlockUser('${u.id}')" class="font-semibold ${u.blocked ? 'text-emerald-600' : 'text-amber-600'} hover:underline">${u.blocked ? 'Desbloquear' : 'Bloquear'}</button>` : '<span class="text-slate-400">(Você)</span>'}
+                `).join('')}
+              </div>
+            </div>
+          ` : accessTab === 'perfis' ? `
+            <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              ${['Administrador','Gerente','Vendedor','Técnico','Operador'].map(role => `
+                <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-2">
+                  <div class="font-extrabold text-slate-900">${role}</div>
+                  <div class="text-[11px] text-slate-500">Limite desc.: <b>${state.rolePermissions[role]?.special?.maxDiscountPct ?? 0}%</b></div>
+                  <button onclick="selectedPermRole='${role}';accessTab='permissoes';renderConfig();" class="w-full bg-white border border-slate-200 rounded-lg py-1.5 font-bold text-blue-600">Configurar Permissões</button>
                 </div>
               `).join('')}
             </div>
-          </div>
+          ` : accessTab === 'permissoes' ? `
+            <div class="space-y-4">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-700">Perfil selecionado:</span>
+                <select onchange="selectedPermRole=this.value;renderConfig();" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 font-bold">
+                  ${['Administrador','Gerente','Vendedor','Técnico','Operador'].map(r => `<option ${selectedPermRole===r?'selected':''}>${r}</option>`).join('')}
+                </select>
+              </div>
+              <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-xs">
+                  <thead class="bg-slate-50 text-slate-600"><tr><th class="text-left p-2.5">Módulo</th><th class="text-center p-2.5">Visualizar</th><th class="text-center p-2.5">Cadastrar/Editar</th><th class="text-center p-2.5">Excluir/Cancelar</th></tr></thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${ACCESS_MODULES.map(m => {
+                      const row = permRole.modules?.[m] || { view: true, edit: false, delete: false };
+                      return `<tr>
+                        <td class="p-2.5 font-bold">${m}</td>
+                        <td class="p-2.5 text-center"><input type="checkbox" ${row.view?'checked':''} onchange="toggleModulePerm('${selectedPermRole}','${m}','view',this.checked)" /></td>
+                        <td class="p-2.5 text-center"><input type="checkbox" ${row.edit?'checked':''} onchange="toggleModulePerm('${selectedPermRole}','${m}','edit',this.checked)" /></td>
+                        <td class="p-2.5 text-center"><input type="checkbox" ${row.delete?'checked':''} onchange="toggleModulePerm('${selectedPermRole}','${m}','delete',this.checked)" /></td>
+                      </tr>`;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+              <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                ${SPECIAL_PERMS.map(sp => {
+                  const val = permRole.special?.[sp.key];
+                  if (sp.type === 'number') {
+                    return `<div class="flex items-center justify-between border border-slate-200 rounded-xl px-3 py-2">
+                      <span class="font-semibold">${sp.label}</span>
+                      <input type="number" min="0" max="100" value="${Number(val ?? 0)}" onchange="setSpecialPermNumber('${selectedPermRole}','${sp.key}',this.value)" class="w-16 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-right tabular-nums" />
+                    </div>`;
+                  }
+                  return `<label class="flex items-center justify-between border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+                    <span>${sp.label}</span>
+                    <input type="checkbox" ${val?'checked':''} onchange="toggleSpecialPerm('${selectedPermRole}','${sp.key}',this.checked)" />
+                  </label>`;
+                }).join('')}
+              </div>
+            </div>
+          ` : `
+            <div class="space-y-2">
+              <div class="text-slate-500">Sessões ativas: <b>${activeSessions.length}</b></div>
+              <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-xs">
+                  <thead class="bg-slate-50 text-slate-600"><tr><th class="text-left p-2.5">Usuário</th><th class="text-left p-2.5">Perfil</th><th class="text-left p-2.5">Início</th><th class="text-left p-2.5">Status</th><th class="text-right p-2.5">Ação</th></tr></thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${state.sessions.slice(0, 20).map(s => `<tr>
+                      <td class="p-2.5 font-bold">${esc(s.userName)}</td>
+                      <td class="p-2.5">${esc(s.role)}</td>
+                      <td class="p-2.5 tabular-nums">${esc((s.startedAt||'').slice(0,16).replace('T',' '))}</td>
+                      <td class="p-2.5">${s.active ? '<span class="text-emerald-700 font-bold">Conectado</span>' : '<span class="text-slate-400">Encerrada</span>'}</td>
+                      <td class="p-2.5 text-right">${s.active ? `<button onclick="endSession('${s.id}')" class="text-rose-600 font-bold hover:underline">Encerrar</button>` : '—'}</td>
+                    </tr>`).join('') || '<tr><td colspan="5" class="p-4 text-slate-400">Nenhuma sessão registrada.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `}
         </div>
       `;
     }
 
+    function toggleModulePerm(role, mod, field, checked) {
+      if (!canPerform('managePermissions')) return toast('Sem permissão para alterar permissões.', 'error');
+      ensureAccessState();
+      state.rolePermissions[role].modules[mod][field] = checked;
+      logAudit('Permissão Módulo', `${role} • ${mod}.${field} = ${checked}`);
+      saveState();
+    }
+
+    function toggleSpecialPerm(role, key, checked) {
+      if (!canPerform('managePermissions')) return toast('Sem permissão para alterar permissões.', 'error');
+      ensureAccessState();
+      state.rolePermissions[role].special[key] = checked;
+      logAudit('Permissão Especial', `${role} • ${key} = ${checked}`);
+      saveState();
+    }
+
+    function setSpecialPermNumber(role, key, val) {
+      if (!canPerform('managePermissions')) return toast('Sem permissão para alterar permissões.', 'error');
+      ensureAccessState();
+      state.rolePermissions[role].special[key] = Math.max(0, Math.min(100, parseFloat(val || '0') || 0));
+      logAudit('Limite Permissão', `${role} • ${key} = ${state.rolePermissions[role].special[key]}`);
+      saveState();
+    }
+
+    function openEditUserModal(id) {
+      if (!canPerform('manageUsers')) return toast('Sem permissão para editar usuários.', 'error');
+      const u = (state.users || []).find(x => x.id === id);
+      if (!u) return;
+      openModal(`
+        <h3 class="text-base font-extrabold text-slate-900 mb-3">Editar Usuário</h3>
+        <div class="space-y-2 text-xs">
+          <input id="ed-usr-name" value="${esc(u.name || '')}" placeholder="Nome completo" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="ed-usr-user" value="${esc(u.username || '')}" placeholder="Usuário" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input id="ed-usr-job" value="${esc(u.jobTitle || '')}" placeholder="Cargo" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="ed-usr-email" value="${esc(u.email || '')}" placeholder="E-mail" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input id="ed-usr-phone" value="${esc(u.phone || '')}" placeholder="Telefone" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          </div>
+          <select id="ed-usr-role" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            ${['Administrador','Gerente','Vendedor','Técnico','Operador'].map(r => `<option ${u.role===r?'selected':''}>${r}</option>`).join('')}
+          </select>
+          <input id="ed-usr-avatar" value="${esc(u.avatar || '')}" placeholder="Foto de perfil (URL)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Cancelar</button>
+            <button onclick="saveEditUser('${u.id}')" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold">Salvar</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveEditUser(id) {
+      const u = (state.users || []).find(x => x.id === id);
+      if (!u) return;
+      u.name = document.getElementById('ed-usr-name').value.trim() || u.name;
+      u.username = document.getElementById('ed-usr-user').value.trim();
+      u.jobTitle = document.getElementById('ed-usr-job').value.trim();
+      u.email = document.getElementById('ed-usr-email').value.trim();
+      u.phone = document.getElementById('ed-usr-phone').value.trim();
+      u.role = document.getElementById('ed-usr-role').value;
+      u.avatar = document.getElementById('ed-usr-avatar').value.trim();
+      logAudit('Usuário Editado', `${u.name} (${u.role})`);
+      saveState(); closeModal(); renderConfig(); toast('Usuário atualizado!', 'success');
+    }
+
+    function resetUserPassword(id) {
+      if (!canPerform('manageUsers')) return toast('Sem permissão para redefinir senha.', 'error');
+      const u = (state.users || []).find(x => x.id === id);
+      if (!u) return;
+      openModal(`
+        <h3 class="text-base font-extrabold text-slate-900 mb-2">Redefinir Senha — ${esc(u.name)}</h3>
+        <div class="space-y-2 text-xs">
+          <input id="rst-usr-pass" type="password" placeholder="Nova senha / PIN (mín. 4)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Cancelar</button>
+            <button onclick="confirmResetPassword('${u.id}')" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold">Salvar Senha</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function confirmResetPassword(id) {
+      const u = (state.users || []).find(x => x.id === id);
+      const pass = (document.getElementById('rst-usr-pass')?.value || '').trim();
+      if (!u || pass.length < 4) return toast('Informe uma senha com pelo menos 4 caracteres.', 'warning');
+      u.passHash = await hashPass(pass);
+      logAudit('Senha Redefinida', u.name);
+      saveState(); closeModal(); toast('Senha redefinida!', 'success');
+    }
+
     function saveBackupConfig() {
+      if (!canPerform('backupRestore')) return toast('Sem permissão para alterar backup.', 'error');
       const t1 = document.getElementById('bkp-time-1').value || '12:00';
       const t2 = document.getElementById('bkp-time-2').value || '17:00';
       const enabled = document.getElementById('bkp-enabled').checked;
@@ -1883,76 +2312,75 @@
     }
 
     async function addUser() {
+      if (!canPerform('manageUsers')) return toast('Sem permissão para criar usuários.', 'error');
       const name = document.getElementById('usr-name').value.trim();
       const role = document.getElementById('usr-role').value;
       const pass = document.getElementById('usr-pass').value.trim();
       if (!name || pass.length < 4) return toast('Informe nome e senha (mín. 4 caracteres).', 'warning');
       const passHash = await hashPass(pass);
-      state.users.push({ id: 'u-' + Date.now(), name, role, passHash, blocked: false });
+      state.users.push({
+        id: 'u-' + Date.now(),
+        name,
+        username: document.getElementById('usr-user')?.value.trim() || '',
+        jobTitle: document.getElementById('usr-job')?.value.trim() || '',
+        email: document.getElementById('usr-email')?.value.trim() || '',
+        phone: document.getElementById('usr-phone')?.value.trim() || '',
+        avatar: document.getElementById('usr-avatar')?.value.trim() || '',
+        role,
+        passHash,
+        blocked: false,
+        active: true,
+        createdAt: new Date().toISOString().slice(0, 10),
+        lastLoginAt: ''
+      });
       logAudit('Usuário Criado', `${name} (${role})`);
       saveState(); renderConfig(); toast('Usuário adicionado!', 'success');
     }
 
     function toggleBlockUser(id) {
+      if (!canPerform('manageUsers')) return toast('Sem permissão para bloquear usuários.', 'error');
       const u = state.users.find(x => x.id === id);
       if (!u) return;
       u.blocked = !u.blocked;
-      logAudit(u.blocked ? 'Usuário Bloqueado' : 'Usuário Desbloqueado', u.name);
-      saveState(); renderConfig(); toast(u.blocked ? 'Usuário bloqueado.' : 'Usuário desbloqueado.', 'info');
+      u.active = !u.blocked;
+      logAudit('Status Usuário', `${u.name} -> ${u.blocked ? 'Bloqueado' : 'Ativo'}`);
+      saveState(); renderConfig(); toast('Status atualizado!', 'success');
     }
 
-    function exportBackupJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `vendra-os-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      state.backupHistory.unshift({ id: 'bkp-' + Date.now(), date: new Date().toISOString(), type: 'Download JSON', checksum: 'local', status: 'Exportado' });
-      logAudit('Backup JSON', 'Exportação manual realizada');
-      saveState(); renderConfig(); toast('Backup JSON baixado!', 'success');
-    }
-
-    function importBackupJSON(input) {
-      const file = input.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.items) || !Array.isArray(parsed.orders) || !Array.isArray(parsed.clients)) {
-            throw new Error('Estrutura inválida');
-          }
-          state = { ...structuredClone(defaultState), ...parsed };
-          ensureStateExtensions();
-          logAudit('Backup Restaurado', file.name);
-          saveState(); renderConfig(); toast('Backup importado com sucesso!', 'success');
-        } catch {
-          toast('Arquivo JSON inválido para o VENDRA OS.', 'error');
-        }
-      };
-      reader.readAsText(file);
+    function showLoginOverlay() {
+      ensureAccessState();
+      const overlay = document.getElementById('login-overlay');
+      if (!overlay) return;
+      overlay.classList.remove('hidden');
+      const sel = document.getElementById('login-user');
+      if (sel) {
+        const activeUsers = (state.users || []).filter(u => !u.blocked && u.active !== false);
+        sel.innerHTML = activeUsers.map(u => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.role)})</option>`).join('');
+      }
     }
 
     document.getElementById('login-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const userId = document.getElementById('login-user').value;
-      const pass = document.getElementById('login-pass').value;
-      const user = state.users.find(u => u.id === userId);
-      const err = document.getElementById('login-error');
-      const passHash = await hashPass(pass);
-      if (!user || user.blocked || user.passHash !== passHash) {
-        if (err) { err.textContent = 'Senha incorreta ou usuário bloqueado.'; err.classList.remove('hidden'); }
-        return;
+      ensureAccessState();
+      const uid = document.getElementById('login-user')?.value;
+      const pass = document.getElementById('login-pass')?.value || '';
+      const user = (state.users || []).find(u => u.id === uid);
+      if (!user || user.blocked || user.active === false) {
+        return toast('Usuário inativo ou não encontrado.', 'error');
+      }
+      const hash = await hashPass(pass);
+      if (hash !== user.passHash) {
+        return toast('Senha incorreta.', 'error');
       }
       currentUser = user;
+      registerUserSession(user);
       document.getElementById('current-user-name').textContent = user.name;
       document.getElementById('current-user-role').textContent = user.role;
-      document.getElementById('sidebar-store-name').textContent = state.store.name;
+      const sb = document.getElementById('sidebar-store-name');
+      if (sb) sb.textContent = state.store.name;
       document.getElementById('login-overlay').classList.add('hidden');
       navigate('dashboard');
     });
-
     // Inicialização ao carregar a página
     document.addEventListener('DOMContentLoaded', () => {
       showLoginOverlay();
