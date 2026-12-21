@@ -447,6 +447,7 @@
           toast('Senha do Administrador incorreta.', 'error');
           return;
         }
+        window.__vendraAdminAuth = 'Bearer ' + hash;
         closeModal();
         onConfirm();
       };
