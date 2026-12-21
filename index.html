@@ -888,16 +888,76 @@
       `;
     }
 
+    let pdvBarcode = '';
+    let pdvClientId = '';
+    let pdvSeller = '';
+    let pdvDiscountType = 'brl';
+    let pdvPayDraft = {
+      primaryMethod: 'Dinheiro',
+      received: 0,
+      installments: 1,
+      dueDate: '',
+      splits: []
+    };
+
+    function getPDVTotals() {
+      const subtotal = pdvCart.reduce((a, b) => a + Number(b.qty || 0) * Number(b.price || 0), 0);
+      const rawDisc = Number(pdvDiscount || 0);
+      const discount = pdvDiscountType === 'pct'
+        ? Math.min(subtotal, Math.max(0, (subtotal * rawDisc) / 100))
+        : Math.min(subtotal, Math.max(0, rawDisc));
+      const total = Math.max(0, subtotal - discount);
+      return { subtotal, discount, total };
+    }
+
+    function submitPDVBarcode(code) {
+      const q = String(code || '').trim().toLowerCase();
+      if (!q) return;
+      const found = state.items.find(i => String(i.sku || '').trim().toLowerCase() === q || String(i.internalCode || '').trim().toLowerCase() === q);
+      if (!found) {
+        return toast('Código de barras não encontrado: ' + code, 'warning');
+      }
+      pdvBarcode = '';
+      addToCart(found.id);
+      toast('Adicionado: ' + found.name, 'success');
+    }
+
+    function updateCartQty(idx, delta) {
+      const row = pdvCart[idx];
+      if (!row) return;
+      const item = state.items.find(i => i.id === row.id);
+      const nextQty = Number(row.qty || 0) + delta;
+      if (nextQty <= 0) {
+        pdvCart.splice(idx, 1);
+        return renderPDV();
+      }
+      if (item && item.type !== 'Serviço' && nextQty > Number(item.stock || 0)) {
+        return toast(`Estoque insuficiente (${item.stock} disponível).`, 'warning');
+      }
+      row.qty = nextQty;
+      renderPDV();
+    }
+
+    function removeCartItem(idx) {
+      pdvCart.splice(idx, 1);
+      renderPDV();
+    }
+
     function renderPDV() {
       const q = pdvSearch.trim().toLowerCase();
-      const items = state.items.filter(i => !q || i.name.toLowerCase().includes(q) || (i.sku || '').toLowerCase().includes(q));
-      const subtotal = pdvCart.reduce((a, b) => a + b.qty * b.price, 0);
-      const total = Math.max(0, subtotal - Number(pdvDiscount || 0));
+      const items = state.items.filter(i => !q || i.name.toLowerCase().includes(q) || (i.sku || '').toLowerCase().includes(q) || (i.internalCode || '').toLowerCase().includes(q));
+      const { subtotal, discount, total } = getPDVTotals();
+      const clients = Array.isArray(state.clients) ? state.clients : [];
+      const sellers = Array.isArray(state.users) && state.users.length ? state.users.map(u => u.name || u.user || 'Operador') : ['Caixa Principal', 'Atendente'];
+      if (!pdvSeller) pdvSeller = sellers[0];
 
       document.getElementById('app-content').innerHTML = `
         <div class="grid lg:grid-cols-3 gap-5">
           <div class="lg:col-span-2 space-y-3">
-            <input id="pdv-search" value="${esc(pdvSearch)}" oninput="pdvSearch=this.value;renderPDV();" placeholder="Buscar produto, peça ou SKU..." class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <div class="grid sm:grid-cols-2 gap-2">
+              <input id="pdv-search" value="${esc(pdvSearch)}" oninput="pdvSearch=this.value;renderPDV();" placeholder="Buscar produto, peça ou SKU..." class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <input id="pdv-barcode" value="${esc(pdvBarcode)}" oninput="pdvBarcode=this.value;" onkeydown="if(event.key==='Enter'){event.preventDefault();submitPDVBarcode(this.value);}" placeholder="Leitor de código de barras (Enter)..." class="w-full bg-white border border-cyan-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+            </div>
             <div class="grid sm:grid-cols-2 gap-3">
               ${items.map(i => `
                 <button onclick="addToCart('${i.id}')" class="text-left bg-white border border-slate-200 hover:border-blue-400 rounded-2xl p-3.5 transition">
@@ -905,6 +965,7 @@
                     <div class="font-bold text-xs text-slate-900">${esc(i.name)}</div>
                     <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">${esc(i.type)}</span>
                   </div>
+                  <div class="text-[10px] text-slate-400 mt-1 tabular-nums">SKU: ${esc(i.sku || i.internalCode || '—')}</div>
                   <div class="flex justify-between items-center mt-2 text-xs">
                     <span class="font-extrabold text-blue-600 tabular-nums">${fmtBRL(i.price)}</span>
                     <span class="text-[11px] text-slate-400 tabular-nums">${i.type==='Serviço'?'Ilimitado':'Est: '+i.stock}</span>
@@ -913,25 +974,60 @@
               `).join('') || '<p class="text-xs text-slate-400">Nenhum item encontrado.</p>'}
             </div>
           </div>
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 h-fit space-y-3">
-            <h3 class="text-sm font-extrabold text-slate-900">Carrinho</h3>
-            <div class="space-y-2 text-xs max-h-60 overflow-y-auto">
-              ${pdvCart.map((c, idx) => `
-                <div class="flex justify-between items-center p-2 rounded-lg bg-slate-50">
-                  <div><b>${c.qty}x</b> ${esc(c.name)}</div>
-                  <div class="flex items-center gap-2"><span class="font-bold tabular-nums">${fmtBRL(c.qty * c.price)}</span><button onclick="pdvCart.splice(${idx},1);renderPDV();" class="text-rose-500 font-bold">✕</button></div>
-                </div>
-              `).join('') || '<p class="text-slate-400">Carrinho vazio.</p>'}
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 h-fit space-y-3 text-xs">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">Carrinho</h3>
+              <span class="text-[11px] text-slate-500 tabular-nums">${pdvCart.reduce((a,b)=>a+b.qty,0)} itens</span>
             </div>
-            <div class="border-t border-slate-100 pt-3 space-y-2 text-xs">
-              <div class="flex justify-between"><span>Subtotal</span><b class="tabular-nums">${fmtBRL(subtotal)}</b></div>
-              <div class="flex items-center justify-between gap-2"><span>Desconto (R$)</span><input type="number" step="0.01" value="${pdvDiscount}" onchange="pdvDiscount=parseFloat(this.value||0);renderPDV();" class="w-24 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-right tabular-nums" /></div>
-              <select onchange="pdvPayment=this.value" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
-                ${['PIX','Dinheiro','Crédito','Débito'].map(p => `<option ${pdvPayment===p?'selected':''}>${p}</option>`).join('')}
+
+            <div class="grid grid-cols-2 gap-2">
+              <select onchange="pdvClientId=this.value;" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-semibold">
+                <option value="">Venda sem cadastro</option>
+                ${clients.map(c => `<option value="${esc(c.id)}" ${pdvClientId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}
               </select>
-              <div class="flex justify-between text-base font-extrabold text-slate-900 pt-1"><span>Total</span><span class="tabular-nums">${fmtBRL(total)}</span></div>
-              <button onclick="finalizeSale()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl transition">Finalizar venda</button>
+              <select onchange="pdvSeller=this.value;" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-semibold">
+                ${sellers.map(s => `<option ${pdvSeller===s?'selected':''}>${esc(s)}</option>`).join('')}
+              </select>
             </div>
+
+            <div class="space-y-2 max-h-60 overflow-y-auto">
+              ${pdvCart.map((c, idx) => `
+                <div class="flex justify-between items-center gap-2 p-2 rounded-lg bg-slate-50">
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-900 truncate">${esc(c.name)}</div>
+                    <div class="text-[10px] text-slate-500 tabular-nums">${fmtBRL(c.price)} un. • Sub: <b>${fmtBRL(c.qty * c.price)}</b></div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button onclick="updateCartQty(${idx},-1)" class="w-6 h-6 rounded bg-white border border-slate-200 font-bold">-</button>
+                    <span class="w-6 text-center font-bold tabular-nums">${c.qty}</span>
+                    <button onclick="updateCartQty(${idx},1)" class="w-6 h-6 rounded bg-white border border-slate-200 font-bold">+</button>
+                    <button onclick="removeCartItem(${idx})" class="px-1.5 text-rose-600 font-bold">✕</button>
+                  </div>
+                </div>
+              `).join('') || '<p class="text-slate-400 py-4 text-center">Carrinho vazio.</p>'}
+            </div>
+
+            <div class="border-t border-slate-100 pt-3 space-y-2">
+              <div class="flex items-center gap-2">
+                <select onchange="pdvDiscountType=this.value;renderPDV();" class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5 font-semibold">
+                  <option value="brl" ${pdvDiscountType==='brl'?'selected':''}>Desc. R$</option>
+                  <option value="pct" ${pdvDiscountType==='pct'?'selected':''}>Desc. %</option>
+                </select>
+                <input type="number" step="0.01" min="0" value="${esc(String(pdvDiscount||0))}" oninput="pdvDiscount=parseFloat(this.value||'0')||0;renderPDV();" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 tabular-nums" />
+              </div>
+              <div class="flex justify-between text-slate-500"><span>Subtotal</span><span class="tabular-nums">${fmtBRL(subtotal)}</span></div>
+              <div class="flex justify-between text-slate-500"><span>Desconto</span><span class="tabular-nums">-${fmtBRL(discount)}</span></div>
+              <div class="flex justify-between text-sm font-extrabold text-slate-900"><span>Total</span><span class="tabular-nums">${fmtBRL(total)}</span></div>
+            </div>
+
+            <button onclick="openPaymentModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl">Finalizar Venda</button>
+            ${lastCompletedSale ? `
+              <div class="flex gap-2 pt-1">
+                <button onclick="printSaleReceipt(lastCompletedSale)" class="flex-1 border border-slate-200 rounded-xl py-1.5 font-bold text-slate-700">Imprimir Recibo</button>
+                <button onclick="sendSaleWhatsApp(lastCompletedSale)" class="flex-1 border border-emerald-200 rounded-xl py-1.5 font-bold text-emerald-700">WhatsApp</button>
+              </div>
+            ` : ''}
           </div>
         </div>
       `;
@@ -947,87 +1043,199 @@
         return;
       }
       if (existing) existing.qty = nextQty;
-      else pdvCart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+      else pdvCart.push({ id: item.id, name: item.name, type: item.type, price: item.price, qty: 1 });
       renderPDV();
     }
 
-    function finalizeSale() {
+    function openPaymentModal() {
       if (!pdvCart.length) return toast('Adicione ao menos um item.', 'warning');
-      const subtotal = pdvCart.reduce((a, b) => a + b.qty * b.price, 0);
-      const total = Math.max(0, subtotal - Number(pdvDiscount || 0));
-      pdvCart.forEach(c => {
-        const it = state.items.find(i => i.id === c.id);
-        if (it && it.type !== 'Serviço') {
-          it.stock = Math.max(0, it.stock - c.qty);
-          logMovement(it.id, it.name, 'Saída (PDV)', -c.qty, `Venda #${state.nextSaleNumber}`);
-        }
-      });
-      const sale = { id: 's-' + Date.now(), number: state.nextSaleNumber++, clientId: 'c1', items: structuredClone(pdvCart), subtotal, discount: pdvDiscount, total, payment: pdvPayment, date: new Date().toISOString() };
-      state.sales.unshift(sale);
-      lastCompletedSale = sale;
-      pdvCart = []; pdvDiscount = 0;
-      saveState();
-      renderPDV();
-      openReceiptModal(sale);
+      const { total } = getPDVTotals();
+      pdvPayDraft = {
+        primaryMethod: 'Dinheiro',
+        received: total,
+        installments: 1,
+        dueDate: '',
+        splits: []
+      };
+      renderPaymentModalBody(total);
     }
 
-    function openReceiptModal(sale) {
+    function addPaymentSplit() {
+      const method = document.getElementById('pay-split-method')?.value || 'Pix';
+      const amount = parseFloat(document.getElementById('pay-split-amount')?.value || '0') || 0;
+      const installments = parseInt(document.getElementById('pay-split-inst')?.value || '1', 10) || 1;
+      const dueDate = document.getElementById('pay-split-due')?.value || '';
+      if (amount <= 0) return toast('Informe um valor maior que zero.', 'warning');
+      pdvPayDraft.splits.push({ method, amount, installments, dueDate });
+      const { total } = getPDVTotals();
+      renderPaymentModalBody(total);
+    }
+
+    function removePaymentSplit(idx) {
+      pdvPayDraft.splits.splice(idx, 1);
+      const { total } = getPDVTotals();
+      renderPaymentModalBody(total);
+    }
+
+    function renderPaymentModalBody(total) {
+      const method = pdvPayDraft.primaryMethod;
+      const splitsSum = pdvPayDraft.splits.reduce((a, s) => a + Number(s.amount || 0), 0);
+      const hasCreditOrTerm = pdvPayDraft.splits.some(s => s.method === 'Cartão de crédito' || s.method === 'A prazo / Fiado') || method === 'Cartão de crédito' || method === 'A prazo / Fiado';
+      const baseReceived = pdvPayDraft.splits.length ? splitsSum : Number(pdvPayDraft.received || 0);
+      const remaining = Math.max(0, total - baseReceived);
+      const change = method === 'Dinheiro' && !pdvPayDraft.splits.length ? Math.max(0, Number(pdvPayDraft.received || 0) - total) : 0;
+
       openModal(`
-        <h3 class="text-base font-extrabold text-slate-900 mb-3">Recibo — Venda #${sale.number}</h3>
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 font-mono text-[11px] space-y-1.5 mb-4">
-          <div class="text-center font-bold">${esc(state.store.name)}</div>
-          <div class="text-center text-slate-500">${esc(state.store.doc)} • ${esc(state.store.phone)}</div>
-          <div class="border-t border-dashed border-slate-300 my-2"></div>
-          ${sale.items.map(i => `<div class="flex justify-between"><span>${i.qty}x ${esc(i.name)}</span><span>${fmtBRL(i.qty*i.price)}</span></div>`).join('')}
-          <div class="border-t border-dashed border-slate-300 my-2"></div>
-          <div class="flex justify-between font-bold"><span>TOTAL (${esc(sale.payment)})</span><span>${fmtBRL(sale.total)}</span></div>
-        </div>
-        <div class="flex justify-end gap-2 text-xs">
-          <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Nova venda</button>
-          <button onclick="printReceipt()" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold">Imprimir recibo</button>
+        <div class="space-y-3 text-xs max-h-[84vh] overflow-y-auto pr-1">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h3 class="text-base font-extrabold text-slate-900">Pagamento da Venda</h3>
+            <div class="text-right">
+              <div class="text-[10px] text-slate-500">Total a pagar</div>
+              <div class="text-lg font-extrabold text-blue-600 tabular-nums">${fmtBRL(total)}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <select id="pay-method" onchange="pdvPayDraft.primaryMethod=this.value;renderPaymentModalBody(${total});" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              ${['Dinheiro','Pix','Cartão de débito','Cartão de crédito','A prazo / Fiado'].map(m => `<option ${method===m?'selected':''}>${m}</option>`).join('')}
+            </select>
+            <input id="pay-received" type="number" step="0.01" value="${esc(String(pdvPayDraft.received || 0))}" oninput="pdvPayDraft.received=parseFloat(this.value||'0')||0;renderPaymentModalBody(${total});" placeholder="Valor recebido (R$)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+          </div>
+
+          ${method === 'Cartão de crédito' ? `
+            <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl">
+              <label class="font-semibold text-slate-600 flex items-center">Parcelas (Cartão de crédito)</label>
+              <input id="pay-inst" type="number" min="1" max="24" value="${pdvPayDraft.installments}" onchange="pdvPayDraft.installments=parseInt(this.value||'1',10)||1;" class="bg-white border border-slate-200 rounded-xl px-3 py-1.5 tabular-nums" />
+            </div>
+          ` : ''}
+
+          ${method === 'A prazo / Fiado' ? `
+            <div class="grid grid-cols-2 gap-2 bg-amber-50 border border-amber-200 p-2.5 rounded-xl">
+              <label class="font-semibold text-amber-800 flex items-center">Vencimento (A prazo)</label>
+              <input id="pay-due" type="date" value="${esc(pdvPayDraft.dueDate)}" onchange="pdvPayDraft.dueDate=this.value;" class="bg-white border border-amber-200 rounded-xl px-3 py-1.5" />
+            </div>
+          ` : ''}
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+            <div class="font-bold text-slate-800">Pagamento dividido (opcional)</div>
+            <div class="grid grid-cols-3 gap-2">
+              <select id="pay-split-method" class="bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-semibold">
+                <option>Dinheiro</option><option>Pix</option><option>Cartão de débito</option><option>Cartão de crédito</option><option>A prazo / Fiado</option>
+              </select>
+              <input id="pay-split-amount" type="number" step="0.01" placeholder="Valor R$" class="bg-white border border-slate-200 rounded-lg px-2 py-1.5 tabular-nums" />
+              <button onclick="addPaymentSplit()" class="bg-slate-900 text-white font-bold rounded-lg px-2 py-1.5">+ Parcela</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="pay-split-inst" type="number" min="1" value="1" placeholder="Parcelas crédito" class="bg-white border border-slate-200 rounded-lg px-2 py-1.5 tabular-nums" />
+              <input id="pay-split-due" type="date" class="bg-white border border-slate-200 rounded-lg px-2 py-1.5" />
+            </div>
+            ${pdvPayDraft.splits.map((s, i) => `
+              <div class="flex justify-between items-center bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+                <span><b>${esc(s.method)}</b> • ${fmtBRL(s.amount)} ${s.installments>1?'('+s.installments+'x)':''} ${s.dueDate?'• venc '+esc(s.dueDate):''}</span>
+                <button onclick="removePaymentSplit(${i})" class="text-rose-600 font-bold">✕</button>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 bg-blue-50 border border-blue-200 rounded-xl p-3">
+            <div><span class="text-slate-600">Restante a pagar:</span> <b class="tabular-nums">${fmtBRL(remaining)}</b></div>
+            <div class="text-right"><span class="text-slate-600">Troco:</span> <b class="text-emerald-700 tabular-nums">${fmtBRL(change)}</b></div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-1">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600">Cancelar</button>
+            <button onclick="finalizeSale()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold">Confirmar Pagamento</button>
+          </div>
         </div>
       `);
     }
 
-    function printReceipt() {
-      const s = lastCompletedSale;
-      if (!s) return;
-      const area = document.getElementById('print-area');
-      area.className = receiptWidth === '58mm' ? 'w-58' : '';
-      area.innerHTML = `<div style="font-family:monospace;font-size:12px;">
-        <div style="text-align:center;font-weight:bold;">${esc(state.store.name)}</div>
-        <div style="text-align:center;font-size:10px;">${esc(state.store.phone)}</div>
-        <hr/>
-        ${s.items.map(i => `<div style="display:flex;justify-content:space-between;"><span>${i.qty}x ${esc(i.name)}</span><span>${fmtBRL(i.qty*i.price)}</span></div>`).join('')}
-        <hr/>
-        <div style="display:flex;justify-content:space-between;font-weight:bold;"><span>TOTAL</span><span>${fmtBRL(s.total)}</span></div>
-      </div>`;
-      window.print();
+    function printSaleReceipt(sale) {
+      if (!sale) return;
+      const win = window.open('', '_blank', 'width=360,height=520');
+      if (!win) return toast('Permita pop-ups para imprimir o recibo.', 'warning');
+      const rows = (sale.items || []).map(i => `<div>${i.qty}x ${esc(i.name)} — ${fmtBRL(i.qty * i.price)}</div>`).join('');
+      win.document.write(`<html><body style="font-family:monospace;padding:14px;font-size:12px;">
+        <h3>${esc(state.store?.name || 'Vendra OS')}</h3>
+        <div>Venda #${sale.number} • ${esc(sale.seller || '')}</div>
+        <div>Cliente: ${esc(sale.clientName || 'Consumidor final')}</div>
+        <hr/>${rows}<hr/>
+        <div>Subtotal: ${fmtBRL(sale.subtotal)}</div>
+        <div>Desconto: -${fmtBRL(sale.discount)}</div>
+        <b>Total: ${fmtBRL(sale.total)}</b>
+        <div>Troco: ${fmtBRL(sale.change || 0)}</div>
+        <script>window.print();setTimeout(()=>window.close(),350);<\/script>
+      </body></html>`);
+      win.document.close();
     }
 
-    function formatOSNumber(num) {
-      const year = new Date().getFullYear();
-      const n = Number(num || 1);
-      return 'OS-' + year + '-' + String(n).padStart(6, '0');
+    function sendSaleWhatsApp(sale) {
+      if (!sale) return;
+      const lines = [
+        `*${state.store?.name || 'Vendra OS'}* - Recibo #${sale.number}`,
+        `Cliente: ${sale.clientName || 'Consumidor final'}`,
+        ...(sale.items || []).map(i => `• ${i.qty}x ${i.name} (${fmtBRL(i.qty * i.price)})`),
+        `Total: *${fmtBRL(sale.total)}*`
+      ];
+      window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
     }
 
-    function todayBR() {
-      const d = new Date();
-      const dd = String(d.getDate()).padStart(2, '0');
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      return dd + '/' + mm + '/' + d.getFullYear();
-    }
+    function finalizeSale() {
+      if (!pdvCart.length) return toast('Adicione ao menos um item.', 'warning');
+      const { subtotal, discount, total } = getPDVTotals();
+      const method = pdvPayDraft.primaryMethod || pdvPayment || 'Dinheiro';
+      const splits = pdvPayDraft.splits || [];
+      const paidSum = splits.length ? splits.reduce((a, s) => a + Number(s.amount || 0), 0) : Number(pdvPayDraft.received ?? total);
+      const allowsDeferred = method === 'Cartão de crédito' || method === 'A prazo / Fiado' || splits.some(s => s.method === 'Cartão de crédito' || s.method === 'A prazo / Fiado');
 
-    function calcOSModalTotal() {
-      const labor = parseFloat(document.getElementById('os-labor')?.value || '0') || 0;
-      const parts = parseFloat(document.getElementById('os-parts')?.value || '0') || 0;
-      const discount = parseFloat(document.getElementById('os-discount')?.value || '0') || 0;
-      const total = Math.max(0, labor + parts - discount);
-      const el = document.getElementById('os-total-preview');
-      if (el) el.textContent = fmtBRL(total);
-      return total;
-    }
+      if (!allowsDeferred && paidSum + 0.009 < total) {
+        return toast('Valor insuficiente para quitar a venda.', 'warning');
+      }
+      if ((method === 'A prazo / Fiado' || splits.some(s => s.method === 'A prazo / Fiado')) && !pdvClientId) {
+        return toast('Selecione um cliente para venda a prazo / fiado.', 'warning');
+      }
 
+      const change = (!splits.length && method === 'Dinheiro') ? Math.max(0, paidSum - total) : 0;
+      const saleNum = state.nextSaleNumber++;
+      const clientObj = (state.clients || []).find(c => c.id === pdvClientId);
+
+      pdvCart.forEach(c => {
+        const it = state.items.find(i => i.id === c.id);
+        if (!it) return;
+        if (it.type !== 'Serviço') {
+          it.stock = Math.max(0, Number(it.stock || 0) - Number(c.qty || 0));
+          if (typeof logMovement === 'function') logMovement(it.id, it.name, 'Saída (PDV)', -c.qty, `Venda #${saleNum}`);
+        } else if (Array.isArray(state.serviceHistory)) {
+          state.serviceHistory.push({ id: 'svc-' + Date.now() + '-' + it.id, date: new Date().toLocaleString('pt-BR'), name: it.name, tech: it.tech || pdvSeller, warrantyDays: it.warrantyDays || 0, price: it.price });
+        }
+      });
+
+      const sale = {
+        id: 's-' + Date.now(),
+        number: saleNum,
+        clientId: pdvClientId || 'c-avulso',
+        clientName: clientObj ? clientObj.name : 'Consumidor final',
+        seller: pdvSeller,
+        items: structuredClone(pdvCart),
+        subtotal,
+        discount,
+        discountType: pdvDiscountType,
+        total,
+        payment: splits.length ? splits.map(s => `${s.method} (${fmtBRL(s.amount)})`).join(' + ') : method,
+        payments: splits.length ? splits : [{ method, amount: total, installments: pdvPayDraft.installments || 1, dueDate: pdvPayDraft.dueDate || '' }],
+        received: paidSum,
+        change,
+        date: new Date().toISOString()
+      };
+
+      state.sales.unshift(sale);
+      lastCompletedSale = sale;
+      pdvCart = []; pdvDiscount = 0; pdvPayDraft.splits = [];
+      saveState();
+      closeModal();
+      renderPDV();
+      toast(`Venda #${sale.number} concluída!`, 'success');
+    }
     function renderOS() {
       document.getElementById('app-content').innerHTML = `
         <div class="flex justify-between items-center mb-4">
