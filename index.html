@@ -1443,12 +1443,13 @@
           <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
             <div class="font-bold text-slate-800">5. Valores e orçamento</div>
             <div class="grid grid-cols-2 gap-2">
-              <input id="os-labor" type="number" step="0.01" oninput="calcOSModalTotal()" placeholder="Mão de obra (R$)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
-              <input id="os-parts" type="number" step="0.01" oninput="calcOSModalTotal()" placeholder="Peças (R$)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
-              <input id="os-discount" type="number" step="0.01" oninput="calcOSModalTotal()" placeholder="Desconto (R$)" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
-              <div class="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 flex items-center justify-between">
-                <span class="font-bold text-blue-700">Total (R$)</span>
-                <span id="os-total-preview" class="font-extrabold text-blue-900 tabular-nums">R$ 0,00</span>
+              <input id="os-labor" type="number" inputmode="decimal" step="0.01" min="0" onwheel="vendraBlockNumberWheel(event)" oninput="if(document.getElementById('os-total-input')) delete document.getElementById('os-total-input').dataset.manual; calcOSModalTotal('labor')" placeholder="M?o de obra (R$)" class="no-spin bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+              <input id="os-parts" type="number" inputmode="decimal" step="0.01" min="0" onwheel="vendraBlockNumberWheel(event)" oninput="if(document.getElementById('os-total-input')) delete document.getElementById('os-total-input').dataset.manual; calcOSModalTotal('parts')" placeholder="Pe?as (R$)" class="no-spin bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+              <input id="os-discount" type="number" inputmode="decimal" step="0.01" min="0" onwheel="vendraBlockNumberWheel(event)" oninput="if(document.getElementById('os-total-input')) delete document.getElementById('os-total-input').dataset.manual; calcOSModalTotal('discount')" placeholder="Desconto (R$)" class="no-spin bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums" />
+              <div class="bg-blue-50 border border-blue-200 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
+                <label for="os-total-input" class="font-bold text-blue-700 shrink-0">Total (R$)</label>
+                <input id="os-total-input" type="number" inputmode="decimal" step="0.01" min="0" onwheel="vendraBlockNumberWheel(event)" oninput="calcOSModalTotal('total')" placeholder="0,00" class="no-spin w-28 text-right bg-white border border-blue-200 rounded-lg px-2 py-1 font-extrabold text-blue-900 tabular-nums" />
+                <span id="os-total-preview" class="hidden">R$ 0,00</span>
               </div>
             </div>
           </div>
@@ -1465,6 +1466,69 @@
     }
     window.openOSModal = function openOSModal() { return window.__rawOpenOSModal(); };
 
+    
+    window.vendraBlockNumberWheel = function vendraBlockNumberWheel(e) {
+      if (e && e.currentTarget && document.activeElement === e.currentTarget) {
+        e.preventDefault();
+      }
+    };
+    window.calcOSModalTotal = function calcOSModalTotal(source = 'parts') {
+      const laborEl = document.getElementById('os-labor');
+      const partsEl = document.getElementById('os-parts');
+      const discEl = document.getElementById('os-discount');
+      const totalInput = document.getElementById('os-total-input');
+      const previewEl = document.getElementById('os-total-preview');
+
+      const labor = parseFloat(laborEl?.value || '0') || 0;
+      const parts = parseFloat(partsEl?.value || '0') || 0;
+      const disc = parseFloat(discEl?.value || '0') || 0;
+
+      if (source === 'total' && totalInput) {
+        const manualTotal = Math.max(0, parseFloat(totalInput.value || '0') || 0);
+        totalInput.dataset.manual = totalInput.value.trim() !== '' ? '1' : '';
+        if (previewEl) previewEl.textContent = typeof fmtBRL === 'function' ? fmtBRL(manualTotal) : ('R$ ' + manualTotal.toFixed(2));
+        return manualTotal;
+      }
+
+      const computed = Math.max(0, labor + parts - disc);
+      if (totalInput && totalInput.dataset.manual !== '1') {
+        totalInput.value = (laborEl?.value || partsEl?.value || discEl?.value) ? computed.toFixed(2) : '';
+      }
+      const effective = (totalInput && totalInput.dataset.manual === '1' && totalInput.value.trim() !== '')
+        ? Math.max(0, parseFloat(totalInput.value) || 0)
+        : computed;
+      if (previewEl) previewEl.textContent = typeof fmtBRL === 'function' ? fmtBRL(effective) : ('R$ ' + effective.toFixed(2));
+      return effective;
+    };
+    window.buildFilledOSPrintRows = function buildFilledOSPrintRows(o) {
+      const rows = [];
+      const add = (label, val) => {
+        if (val === undefined || val === null) return;
+        const txt = String(val).trim();
+        if (!txt || txt === '?' || txt === '0') return;
+        rows.push(`<div><strong>${esc(label)}:</strong> ${esc(txt)}</div>`);
+      };
+      add('Cliente', o.clientName);
+      add('WhatsApp', o.clientPhone);
+      add('CPF/CNPJ', o.clientDoc);
+      add('E-mail', o.clientEmail);
+      add('Tipo', o.deviceType);
+      add('Aparelho', o.device);
+      add('Marca', o.brand);
+      add('IMEI / S?rie', o.serialNumber);
+      add('Cor', o.color);
+      add('Acess?rios', o.accessories);
+      add('Senha / PIN', o.devicePin);
+      add('Padr?o', o.devicePattern);
+      add('Defeito', o.defect);
+      if (Number(o.laborCost || 0) > 0) add('M?o de obra', fmtBRL(o.laborCost));
+      if (Number(o.partsCost || 0) > 0) add('Pe?as', fmtBRL(o.partsCost));
+      if (Number(o.discount || 0) > 0) add('Desconto', '-' + fmtBRL(o.discount));
+      if (Number(o.totalCost || 0) > 0) add('Total', fmtBRL(o.totalCost));
+      return rows.join('');
+    };
+
+    /* vendra-os-no-wheel */
     function saveOS() {
       const clientName = document.getElementById('os-client-name').value.trim();
       const clientPhone = document.getElementById('os-client-phone').value.trim();
@@ -1478,7 +1542,9 @@
       const laborCost = parseFloat(document.getElementById('os-labor').value || '0') || 0;
       const partsCost = parseFloat(document.getElementById('os-parts').value || '0') || 0;
       const discount = parseFloat(document.getElementById('os-discount').value || '0') || 0;
-      const totalCost = Math.max(0, laborCost + partsCost - discount);
+      const totalInputVal = document.getElementById('os-total-input')?.value?.trim() || '';
+      const computedTotal = Math.max(0, laborCost + partsCost - discount);
+      const totalCost = totalInputVal !== '' ? Math.max(0, parseFloat(totalInputVal) || 0) : computedTotal;
       const seq = Number(state.nextOrderNumber || 1);
       const code = formatOSNumber(seq);
       state.nextOrderNumber = seq + 1;
