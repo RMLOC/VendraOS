@@ -1373,6 +1373,13 @@
       tryNow(0);
     };
 
+    
+    window.formatOSNumber = function formatOSNumber(num) {
+      const n = Number(num || 1);
+      if (typeof fmtOSNumber === 'function') return fmtOSNumber(n);
+      return 'OS-' + String(n).padStart(4, '0');
+    };
+
     function __rawOpenOSModal() {
       const nextCode = formatOSNumber(state.nextOrderNumber || 1);
       const entryDate = todayBR();
