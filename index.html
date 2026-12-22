@@ -140,7 +140,7 @@
           <button onclick="navigate('pdv')" class="hidden sm:inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
             + PDV Rápido
           </button>
-          <button onclick="openOSModal()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+          <button onclick="openNewOSFromTop()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">
             + Nova OS
           </button>
         </div>
@@ -382,12 +382,20 @@
     }
 
     function openModal(html) {
-      document.getElementById('modal-box').innerHTML = html;
-      document.getElementById('modal-backdrop').classList.remove('hidden');
+      const box = document.getElementById('modal-box');
+      const backdrop = document.getElementById('modal-backdrop');
+      if (!box || !backdrop) return;
+      box.innerHTML = html;
+      backdrop.classList.remove('hidden');
+      backdrop.style.display = 'flex';
+      backdrop.style.zIndex = '60';
     }
 
     function closeModal() {
-      document.getElementById('modal-backdrop').classList.add('hidden');
+      const backdrop = document.getElementById('modal-backdrop');
+      if (!backdrop) return;
+      backdrop.classList.add('hidden');
+      backdrop.style.display = 'none';
     }
 
     async function sendCloudBackup(silent = true, reason = 'Manual') {
@@ -1291,8 +1299,16 @@
       }
     }
     function openNewOSFromTop() {
-      if (typeof navigate === "function") navigate("os");
-      setTimeout(() => { if (typeof openOSModal === "function") openOSModal(); }, 40);
+      if (typeof navigate === 'function') navigate('os');
+      let tries = 0;
+      const tick = () => {
+        if (typeof openOSModal === 'function') {
+          openOSModal();
+          return;
+        }
+        if (++tries < 10) setTimeout(tick, 50);
+      };
+      setTimeout(tick, 50);
     }
     function canViewConfigSection(section) {
       const role = currentUser?.role || "";
