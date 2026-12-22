@@ -1327,7 +1327,7 @@
     function renderOS() { const __host = document.getElementById("app-content"); if (__host) __host.innerHTML = ""; __host.innerHTML = `
         <div class="flex justify-between items-center mb-4">
           <div class="text-xs font-semibold text-slate-500">${state.orders.length} ordens cadastradas</div>
-          <button onclick="openOSModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-xl">+ Nova OS</button>
+          <button onclick="window.openOSModal ? window.openOSModal() : openOSModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-xl">+ Nova OS</button>
         </div>
         <div class="grid md:grid-cols-2 gap-4">
           ${state.orders.map(o => {
@@ -1352,12 +1352,28 @@
                 <div class="flex items-center gap-3"><button onclick="sendOSWhatsApp('${o.id}')" class="text-emerald-600 font-bold hover:underline">WhatsApp</button><button onclick="confirmDeleteOS('${o.id}')" class="text-rose-600 font-bold hover:underline">Excluir</button></div>
               </div>
             </div>`;
+      if (window.__pendingOpenOSModal) { window.__pendingOpenOSModal = false; setTimeout(() => { if (typeof window.__rawOpenOSModal === "function") window.__rawOpenOSModal(); }, 30); }
           }).join('') || '<p class="text-xs text-slate-400">Nenhuma OS cadastrada.</p>'}
         </div>
       `;
     }
 
-    function openOSModal() {
+    
+    window.openNewOSFromTop = function openNewOSFromTop() {
+      window.__pendingOpenOSModal = true;
+      if (typeof navigate === 'function') navigate('os');
+      const tryNow = (n = 0) => {
+        if (typeof window.__rawOpenOSModal === 'function') {
+          window.__pendingOpenOSModal = false;
+          window.__rawOpenOSModal();
+          return;
+        }
+        if (n < 15) setTimeout(() => tryNow(n + 1), 50);
+      };
+      tryNow(0);
+    };
+
+    function __rawOpenOSModal() {
       const nextCode = formatOSNumber(state.nextOrderNumber || 1);
       const entryDate = todayBR();
       openModal(`
@@ -1433,7 +1449,9 @@
           </div>
         </div>
       `);
+    
     }
+    window.openOSModal = function openOSModal() { return window.__rawOpenOSModal(); };
 
     function saveOS() {
       const clientName = document.getElementById('os-client-name').value.trim();
