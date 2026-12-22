@@ -2388,6 +2388,37 @@
       saveState(); closeModal(); toast('Senha redefinida!', 'success');
     }
 
+    
+    window.resetVendraFactoryApp = async function resetVendraFactoryApp() {
+      const ok = confirm('ATEN??O: Isso vai apagar OS, vendas, clientes, estoque, caixa e configura??es locais deste navegador. Deseja continuar?');
+      if (!ok) return;
+      const typed = prompt('Digite ZERAR para confirmar a restaura??o de f?brica:');
+      if (String(typed || '').trim().toUpperCase() !== 'ZERAR') {
+        if (typeof toast === 'function') toast('Restaura??o cancelada.', 'info');
+        return;
+      }
+      try {
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && /vendra|pdv|os_|state|backup|session|user/i.test(k)) keysToRemove.push(k);
+        }
+        keysToRemove.forEach(k => localStorage.removeItem(k));
+        if (!keysToRemove.length) localStorage.clear();
+        sessionStorage.clear();
+        if (window.indexedDB && typeof indexedDB.databases === 'function') {
+          const dbs = await indexedDB.databases();
+          for (const db of dbs) {
+            if (db?.name) indexedDB.deleteDatabase(db.name);
+          }
+        }
+      } catch (err) {
+        console.error('Erro ao zerar armazenamento:', err);
+      }
+      if (typeof toast === 'function') toast('Aplicativo restaurado para o padr?o de f?brica.', 'success');
+      setTimeout(() => location.reload(), 300);
+    };
+
     function saveBackupConfig() { if (currentUser?.role !== "Administrador" && !canPerform("backupRestore")) return toast("Sem permiss?o para alterar backup.", "error");
       const t1 = document.getElementById('bkp-time-1').value || '12:00';
       const t2 = document.getElementById('bkp-time-2').value || '17:00';
