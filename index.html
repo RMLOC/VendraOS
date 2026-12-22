@@ -1380,6 +1380,11 @@
       return 'OS-' + String(n).padStart(4, '0');
     };
 
+    
+    window.todayBR = function todayBR() {
+      return new Date().toLocaleDateString('pt-BR');
+    };
+
     function __rawOpenOSModal() {
       const nextCode = formatOSNumber(state.nextOrderNumber || 1);
       const entryDate = todayBR();
