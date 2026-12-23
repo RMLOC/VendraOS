@@ -746,6 +746,7 @@
     // FINANCEIRO (CADASTRO DE DESPESAS, FATURAMENTO & LUCRO)
     // =========================================================================
     function renderFinanceiro() {
+      if (typeof window.syncAllDeliveredOS === 'function') window.syncAllDeliveredOS();
       const activeSales = state.sales.filter(s => !s.canceled);
       const totalIn = activeSales.reduce((a, b) => a + b.total, 0);
       const totalOut = state.expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
@@ -881,6 +882,7 @@
     }
 
     function renderDashboard() {
+      if (typeof window.syncAllDeliveredOS === 'function') window.syncAllDeliveredOS();
       const activeSales = state.sales.filter(s => !s.canceled);
       const revenue = activeSales.reduce((a, b) => a + b.total, 0);
       const expenses = state.expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
@@ -1536,9 +1538,12 @@
       if (!Array.isArray(state.sales)) state.sales = [];
       const refId = 'os-sale-' + order.id;
       const idx = state.sales.findIndex(s => s && (s.osId === order.id || s.id === refId));
-      const isDelivered = String(order.status || '') === 'Entregue';
+      const isDelivered = String(order.status || '').trim().toLowerCase() === 'entregue';
+
       const itemsTotal = (order.items || []).reduce((a, b) => a + Number(b.qty || 0) * Number(b.price || 0), 0);
-      const total = Number(order.totalCost != null && order.totalCost !== '' ? order.totalCost : itemsTotal) || 0;
+      const calcFromParts = Math.max(0, Number(order.laborCost || order.labor || 0) + Number(order.partsCost || order.parts || 0) - Number(order.discount || 0));
+      const rawTotal = order.totalCost ?? order.total ?? order.value ?? order.price ?? 0;
+      const total = Number(rawTotal) > 0 ? Number(rawTotal) : (itemsTotal > 0 ? itemsTotal : calcFromParts);
 
       if (!isDelivered || total <= 0) {
         if (idx !== -1) state.sales.splice(idx, 1);
@@ -1566,6 +1571,11 @@
 
       if (idx === -1) state.sales.unshift(saleEntry);
       else state.sales[idx] = saleEntry;
+    };
+
+    window.syncAllDeliveredOS = function syncAllDeliveredOS() {
+      if (!Array.isArray(state.orders) || typeof window.syncOSRevenue !== 'function') return;
+      state.orders.forEach(o => window.syncOSRevenue(o));
     };
 
     window.editOS = function editOS(id) {
