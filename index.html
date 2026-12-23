@@ -590,7 +590,8 @@
                 <div class="flex items-center gap-2">
                   <button onclick="openEditClientModal('${c.id}')" class="text-slate-600 font-semibold hover:underline">Editar</button>
                   <button onclick="toggleClientActive('${c.id}')" class="text-amber-600 font-semibold hover:underline">${c.inactive?'Reativar':'Inativar'}</button>
-                  ${c.id!=='c1'?`<button onclick="confirmDeleteClient('${c.id}')" class="text-rose-600 font-semibold hover:underline">Excluir</button>`:''}
+                  ${c.id!=='c1'?`<button onclick="confirmDeleteClient('${c.id}')" class="text-rose-600 font-semibold hover:underline">Excluir</button>
+                <button type="button" onclick="editOS('${o.id}')" class="px-2.5 py-1 rounded-lg border border-blue-200 text-blue-700 text-[11px] font-bold hover:bg-blue-50">Editar</button>`:''}
                 </div>
               </div>
             </div>`;
@@ -1529,14 +1530,86 @@
     };
 
     /* vendra-os-no-wheel */
-    function saveOS() {
-      const clientName = document.getElementById('os-client-name').value.trim();
-      const clientPhone = document.getElementById('os-client-phone').value.trim();
-      const deviceType = document.getElementById('os-device-type').value.trim();
-      const model = document.getElementById('os-device').value.trim();
-      if (!clientName || !clientPhone || !deviceType || !model) {
-        return toast('Informe nome, WhatsApp, tipo de aparelho e modelo.', 'warning');
+    
+    window.syncOSRevenue = function syncOSRevenue(order) {
+      if (!order) return;
+      if (!Array.isArray(state.sales)) state.sales = [];
+      const refId = 'os-sale-' + order.id;
+      const idx = state.sales.findIndex(s => s && (s.osId === order.id || s.id === refId));
+      const isDelivered = String(order.status || '') === 'Entregue';
+      const itemsTotal = (order.items || []).reduce((a, b) => a + Number(b.qty || 0) * Number(b.price || 0), 0);
+      const total = Number(order.totalCost != null && order.totalCost !== '' ? order.totalCost : itemsTotal) || 0;
+
+      if (!isDelivered || total <= 0) {
+        if (idx !== -1) state.sales.splice(idx, 1);
+        return;
       }
+
+      const saleEntry = {
+        id: idx !== -1 ? state.sales[idx].id : refId,
+        osId: order.id,
+        number: order.number,
+        code: order.code || (typeof formatOSNumber === 'function' ? formatOSNumber(order.number || 1) : ('OS-' + (order.number || 1))),
+        source: 'os',
+        clientId: order.clientId || null,
+        clientName: order.clientName || 'Cliente Balc?o',
+        items: [{
+          name: 'OS ' + (order.code || order.number || '') + (order.device ? ' - ' + order.device : ' - Servi?o/Pe?a'),
+          qty: 1,
+          price: total
+        }],
+        total: total,
+        canceled: false,
+        paymentMethod: order.paymentMethod || 'Balc?o',
+        date: order.deliveredAt || order.updatedAt || new Date().toISOString()
+      };
+
+      if (idx === -1) state.sales.unshift(saleEntry);
+      else state.sales[idx] = saleEntry;
+    };
+
+    window.editOS = function editOS(id) {
+      const order = (state.orders || []).find(x => x.id === id);
+      if (!order) return;
+      window.__editingOSId = order.id;
+      if (typeof window.__rawOpenOSModal === 'function') window.__rawOpenOSModal();
+      else if (typeof openOSModal === 'function') openOSModal();
+
+      setTimeout(() => {
+        const setVal = (elId, v) => {
+          const el = document.getElementById(elId);
+          if (el) el.value = v ?? '';
+        };
+        setVal('os-client-name', order.clientName || 'Cliente Balc?o');
+        setVal('os-client-phone', order.clientPhone || '');
+        setVal('os-client-doc', order.clientDoc || '');
+        setVal('os-client-email', order.clientEmail || '');
+        setVal('os-device-type', order.deviceType || 'Outro');
+        setVal('os-brand', order.brand || '');
+        setVal('os-device', order.device || '');
+        setVal('os-serial', order.serialNumber || '');
+        setVal('os-color', order.color || '');
+        setVal('os-accessories', order.accessories || '');
+        setVal('os-pin', order.devicePin || '');
+        setVal('os-pattern', order.devicePattern || '');
+        setVal('os-defect', order.defect || '');
+        setVal('os-labor', order.laborCost || '');
+        setVal('os-parts', order.partsCost || '');
+        setVal('os-discount', order.discount || '');
+        const totalEl = document.getElementById('os-total-input');
+        if (totalEl) {
+          totalEl.value = Number(order.totalCost || 0) > 0 ? Number(order.totalCost).toFixed(2) : '';
+          totalEl.dataset.manual = Number(order.totalCost || 0) > 0 ? '1' : '';
+        }
+        if (typeof calcOSModalTotal === 'function') calcOSModalTotal('total');
+      }, 30);
+    };
+
+    function saveOS() {
+      const clientName = (document.getElementById('os-client-name')?.value.trim() || 'Cliente Balc?o');
+      const clientPhone = (document.getElementById('os-client-phone')?.value.trim() || 'Balc?o');
+      const deviceType = (document.getElementById('os-device-type')?.value.trim() || 'Outro');
+      const model = (document.getElementById('os-device')?.value.trim() || 'Item de balc?o');
       const brand = document.getElementById('os-brand').value.trim();
       const deviceLabel = [brand, model].filter(Boolean).join(' ');
       const laborCost = parseFloat(document.getElementById('os-labor').value || '0') || 0;
@@ -1549,7 +1622,7 @@
       const code = formatOSNumber(seq);
       state.nextOrderNumber = seq + 1;
 
-      state.orders.unshift({
+      const osPayload = {
         id: 'os-' + Date.now(),
         number: seq,
         code,
@@ -1577,7 +1650,33 @@
         status: 'Diagnóstico',
         createdAt: new Date().toISOString(),
         paid: false
-      });
+      };
+      const editingId = window.__editingOSId;
+      if (editingId) {
+        const idx = state.orders.findIndex(x => x.id === editingId);
+        if (idx !== -1) {
+          const prev = state.orders[idx];
+          state.orders[idx] = {
+            ...prev,
+            ...osPayload,
+            id: prev.id,
+            number: prev.number,
+            code: prev.code,
+            status: prev.status,
+            items: prev.items || [],
+            updatedAt: new Date().toISOString()
+          };
+          state.nextOrderNumber = Math.max(Number(state.nextOrderNumber || 1002), Number(prev.number || 0) + 1);
+          if (typeof syncOSRevenue === 'function') syncOSRevenue(state.orders[idx]);
+          window.__editingOSId = null;
+        } else {
+          state.orders.unshift(osPayload);
+          if (typeof syncOSRevenue === 'function') syncOSRevenue(osPayload);
+        }
+      } else {
+        state.orders.unshift(osPayload);
+        if (typeof syncOSRevenue === 'function') syncOSRevenue(osPayload);
+      }
       saveState(); closeModal(); navigate('os'); toast('OS ' + code + ' criada!', 'success');
     }
     function confirmDeleteOS(id) {
@@ -1596,6 +1695,7 @@
     function deleteOS(id) {
       const before = (state.orders || []).length;
       state.orders = (state.orders || []).filter(x => x.id !== id);
+      if (Array.isArray(state.sales)) state.sales = state.sales.filter(s => s && s.osId !== id && s.id !== 'os-sale-' + id);
       if (state.orders.length === before) return;
       if (typeof logAudit === 'function') logAudit('Excluir OS', id);
       saveState();
