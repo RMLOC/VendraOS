@@ -57,9 +57,11 @@ export function verifySession(token) {
     .createHmac("sha256", JWT_SECRET)
     .update(`${header}.${body}`)
     .digest();
-  const actual = Buffer.from(base64UrlDecode(sig), "latin1");
-  const expectedUrl = base64UrlEncode(expected);
-  if (sig !== expectedUrl) return null;
+  const expectedBuf = Buffer.from(base64UrlEncode(expected), "utf8");
+  const sigBuf = Buffer.from(sig, "utf8");
+  if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+    return null;
+  }
   try {
     const data = JSON.parse(base64UrlDecode(body));
     if (!data.exp || data.exp < Math.floor(Date.now() / 1000)) return null;
@@ -95,7 +97,16 @@ export function setSessionCookie(res, token) {
 }
 
 export function clearSessionCookie(res) {
-  res.setHeader("Set-Cookie", `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+  const isProd = process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
+  const attrs = [
+    `${COOKIE_NAME}=`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    "Max-Age=0",
+  ];
+  if (isProd) attrs.push("Secure");
+  res.setHeader("Set-Cookie", attrs.join("; "));
 }
 
 export function getSession(req) {
