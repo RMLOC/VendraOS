@@ -1,102 +1,79 @@
-﻿const VendraAuth = (() => {
+(() => {
   const CACHE_PREFIX = "vendra_tenant_cache_v1_";
+  const SESSION_KEY = "vendra_session_v1";
   let currentSession = null;
 
   function cacheKey(tenantId) {
-    return `${CACHE_PREFIX}${tenantId}`;
+    return CACHE_PREFIX + String(tenantId || "default");
   }
 
-  function clearLocalTenantCaches() {
-    const keysToRemove = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(CACHE_PREFIX)) keysToRemove.push(k);
+  function readSession() {
+    if (currentSession) return currentSession;
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      currentSession = raw ? JSON.parse(raw) : null;
+    } catch {
+      currentSession = null;
     }
-    keysToRemove.forEach((k) => localStorage.removeItem(k));
-  }
-
-  async function login(identifier, password) {
-    const resp = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ identifier, password }),
-    });
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok || !data.ok) throw new Error(data.error || "Falha no login");
-    clearLocalTenantCaches();
-    currentSession = { user: data.user, tenant: data.tenant };
     return currentSession;
   }
 
-  async function pullState() {
-    const resp = await fetch("/api/state", { method: "GET", credentials: "include" });
-    if (resp.status === 401) return null;
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok || !data.ok) throw new Error(data.error || "Erro ao carregar estado da loja");
-    if (data.tenant_id) {
-      localStorage.setItem(
-        cacheKey(data.tenant_id),
-        JSON.stringify({ payload: data.payload || {}, updated_at: data.updated_at || null })
-      );
-    }
-    return data;
-  }
-
-  async function pushState(payload) {
-    const tenantId = currentSession?.tenant?.id;
-    if (tenantId) {
-      localStorage.setItem(
-        cacheKey(tenantId),
-        JSON.stringify({ payload: payload || {}, updated_at: new Date().toISOString() })
-      );
-    }
-    const resp = await fetch("/api/state", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ payload: payload || {} }),
-    });
-    if (resp.status === 401) return { unauthorized: true };
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok || !data.ok) throw new Error(data.error || "Erro ao salvar estado da loja");
-    return data;
-  }
-
-  function readCachedState(tenantId) {
-    if (!tenantId) return null;
+  function writeSession(session) {
+    currentSession = session || null;
     try {
-      const raw = localStorage.getItem(cacheKey(tenantId));
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
+      if (currentSession) localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession));
+      else localStorage.removeItem(SESSION_KEY);
+    } catch {}
   }
 
-  async function listTenants() {
-    const resp = await fetch("/api/admin/tenants", { method: "GET", credentials: "include" });
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok || !data.ok) throw new Error(data.error || "Sem permissão para listar lojas");
-    return data.tenants || [];
-  }
-
-  async function createTenant({ tenant_name, owner_name, cpf, password }) {
-    const resp = await fetch("/api/admin/tenants", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+  async function api(url, opts = {}) {
+    const res = await fetch(url, {
       credentials: "include",
-      body: JSON.stringify({ tenant_name, owner_name, cpf, password }),
+      headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+      ...opts,
     });
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok || !data.ok) throw new Error(data.error || "Erro ao criar loja");
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
     return data;
   }
 
-  function logout(onAfterLogout) {
-    clearLocalTenantCaches();
-    currentSession = null;
-    if (typeof onAfterLogout === "function") onAfterLogout();
-  }
+  const VendraAuth = {
+    getSession: readSession,
+    cacheKey,
+    async login(identifier, password) {
+      const data = await api("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ identifier, password }),
+      });
+      writeSession(data);
+      return data;
+    },
+    async logout(cb) {
+      const s = readSession();
+      try { await api("/api/auth/logout", { method: "POST" }); } catch {}
+      try {
+        if (s?.tenant?.id) localStorage.removeItem(cacheKey(s.tenant.id));
+      } catch {}
+      writeSession(null);
+      if (typeof cb === "function") cb();
+    },
+    async pullState() {
+      const res = await fetch("/api/state", { credentials: "include" });
+      if (res.status === 401) return null;
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    },
+    async pushState(payload) {
+      return api("/api/state", { method: "PUT", body: JSON.stringify({ payload }) });
+    },
+    async listTenants() {
+      const data = await api("/api/admin/tenants");
+      return Array.isArray(data) ? data : (data.tenants || []);
+    },
+    async createTenant(body) {
+      return api("/api/admin/tenants", { method: "POST", body: JSON.stringify(body) });
+    },
+  };
 
-  return { login, pullState, pushState, readCachedState, listTenants, createTenant, logout, getSession: () => currentSession };
+  window.VendraAuth = VendraAuth;
 })();
