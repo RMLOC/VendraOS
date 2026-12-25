@@ -2712,7 +2712,7 @@
     try {
       const s = await VendraAuth.login(document.getElementById("vendra-login-id").value.trim(), document.getElementById("vendra-login-pw").value);
       const r = await VendraAuth.pullState(); if (r) applyRemote(r); hideLogin(s);
-      if (r&.payload && Object.keys(r.payload).length) location.reload();
+      if (r?.payload && Object.keys(r.payload).length) location.reload();
     } catch (err) { loginErr.textContent = err.message || "Falha no login"; loginErr.classList.remove("hidden"); }
     finally { loginBtn.disabled = false; loginBtn.textContent = "Entrar"; }
   });
@@ -2735,7 +2735,7 @@
         cpf: document.getElementById("vt-cpf").value.trim(),
         password: document.getElementById("vt-pw").value
       });
-      createForm.reset(); adminMsg.textContent = "Loja criada com sucesso!" adminMsg.className = "text-xs text-emerald-300 sm:col-span-2"; refreshTenants();
+      createForm.reset(); adminMsg.textContent = "Loja criada com sucesso!"; adminMsg.className = "text-xs text-emerald-300 sm:col-span-2"; refreshTenants();
     } catch (err) { adminMsg.textContent = err.message || "Erro ao criar loja"; adminMsg.className = "text-xs text-rose-300 sm:col-span-2"; }
   });
   async function initVendraAuth() {
