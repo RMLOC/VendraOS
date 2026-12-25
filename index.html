@@ -2717,8 +2717,15 @@
     finally { loginBtn.disabled = false; loginBtn.textContent = "Entrar"; }
   });
   logoutBtn.addEventListener("click", () => VendraAuth.logout(() => { if (typeof STORAGE_KEY !== "undefined") localStorage.removeItem(STORAGE_KEY); showLogin(); }));
-  adminBtn.addEventListener("click", () => { adminModal.classList.remove("hidden"); adminModal.classList.add("flex"); refreshTenants(); });
-  adminClose.addEventListener("click", () => { adminModal.classList.add("hidden"); adminModal.classList.remove("flex"); });
+  adminBtn.addEventListener("click", () => {
+    adminModal.classList.remove("hidden");
+    adminModal.style.display = "flex";
+    refreshTenants();
+  });
+  adminClose.addEventListener("click", () => {
+    adminModal.classList.add("hidden");
+    adminModal.style.display = "none";
+  });
   createForm.addEventListener("submit", async (ev) => {
     ev.preventDefault(); adminMsg.classList.add("hidden");
     try {
@@ -2731,12 +2738,21 @@
       createForm.reset(); adminMsg.textContent = "Loja criada com sucesso!" adminMsg.className = "text-xs text-emerald-300 sm:col-span-2"; refreshTenants();
     } catch (err) { adminMsg.textContent = err.message || "Erro ao criar loja"; adminMsg.className = "text-xs text-rose-300 sm:col-span-2"; }
   });
-  document.addEventListener("DOMContentLoaded", async () => {
+  async function initVendraAuth() {
     if (!window.VendraAuth) return;
-    try { const r = await VendraAuth.pullState(); if (!r) showLogin(); else { applyRemote(r); hideLogin(VendraAuth.getSession() || { tenant: { name: "Loja conectada" }, user: {} }); } }
-    catch { showLogin(); }
-  });
-})();
+    try {
+      const r = await VendraAuth.pullState();
+      if (!r) showLogin();
+      else {
+        applyRemote(r);
+        hideLogin(VendraAuth.getSession() || { tenant: { name: "Loja conectada" }, user: {} });
+      }
+    } catch {
+      showLogin();
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initVendraAuth);
+  else initVendraAuth(); })();
 </script>
 <!-- /Vendra Multi-Tenant UI -->
 </body>
