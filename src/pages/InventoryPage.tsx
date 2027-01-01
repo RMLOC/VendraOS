@@ -105,8 +105,19 @@ export const InventoryPage: React.FC = () => {
     }
   };
 
+  const handleModalKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+    if (target.tagName === 'TEXTAREA') return;
+    if (target.tagName === 'BUTTON' && (target as HTMLButtonElement).type === 'button') return;
+    e.preventDefault();
+    void handleSave();
+  };
+
   const handleSave = async () => {
-    if (store?.id == null || saving) return;
+    if (saving) return;
+    if (store?.id == null) { setFormError('Loja n?o identificada. Recarregue a p?gina e tente novamente.'); return; }
     const storeId = store.id;
     setFormError('');
     if (!form.name.trim() || !form.sku.trim()) { setFormError('Informe o nome e o código interno.'); return; }
