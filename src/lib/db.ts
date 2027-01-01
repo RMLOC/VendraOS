@@ -32,6 +32,9 @@ export class PDVDatabase extends Dexie {
       audit_logs: '++id, store_id, user_id, action, table, created_at',
     });
     this.version(2).stores({ team_members: '++id, store_id' });
+    this.version(3).stores({
+      sync_queue: '++id, store_id, table, status, created_at',
+    });
   }
 }
 
