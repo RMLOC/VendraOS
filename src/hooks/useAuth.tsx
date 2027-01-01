@@ -1,131 +1,107 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { db } from '../lib/db';
-import { hashPassword, verifyPassword } from '../lib/crypto';
-import { User, Store } from '../types';
+﻿import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import type { Session, User } from '@supabase/supabase-js';
+import { supabase } from '../lib/supabase';
 
-interface AuthContextType {
-  user?: User;
-  store?: Store;
-  login: (email: string, password: string) => Promise<boolean>;
-  logout: () => void;
-  register: (storeName: string, email: string, password: string) => Promise<boolean>;
-  isAuthenticated: boolean;
-  loading: boolean;
+export interface UserProfile {
+  id: string;
+  store_id: string | null;
+  full_name: string;
+  email: string;
+  role: 'superadmin' | 'owner' | 'manager' | 'cashier';
+  is_active: boolean;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+interface AuthContextValue {
+  session: Session | null;
+  user: User | null;
+  profile: UserProfile | null;
+  loading: boolean;
+  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signOut: () => Promise<void>;
+}
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
-  }
-  return context;
-};
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | undefined>(undefined);
-  const [store, setStore] = useState<Store | undefined>(undefined);
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const loadSession = async () => {
-      const storedUser = localStorage.getItem('pdv_user');
+  async function loadProfile(userId: string) {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, store_id, full_name, email, role, is_active')
+      .eq('id', userId)
+      .maybeSingle();
 
-      if (storedUser) {
-        try {
-          const parsedUser: User = JSON.parse(storedUser);
-          const dbUser = await db.users.get(parsedUser.id as number);
-          if (dbUser) {
-            const dbStore = await db.stores.get(Number(dbUser.store_id));
-            if (dbStore && dbStore.is_active) {
-              setUser(dbUser);
-              setStore(dbStore);
-              localStorage.setItem('pdv_store', JSON.stringify(dbStore));
-            }
-          }
-        } catch {}
+    if (error) {
+      console.error('[Vendra OS] Erro ao carregar perfil:', error.message);
+      setProfile(null);
+      return;
+    }
+    setProfile(data as UserProfile | null);
+  }
+
+  useEffect(() => {
+    let active = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setSession(data.session);
+      if (data.session?.user) {
+        void loadProfile(data.session.user.id).finally(() => {
+          if (active) setLoading(false);
+        });
+      } else {
+        setLoading(false);
+      }
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return;
+      setSession(nextSession);
+      if (nextSession?.user) {
+        void loadProfile(nextSession.user.id);
+      } else {
+        setProfile(null);
       }
       setLoading(false);
-    };
+    });
 
-    loadSession();
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
-  const register = async (storeName: string, email: string, password: string): Promise<boolean> => {
-    try {
-      const existingStore = await db.stores.where('owner_email').equals(email).first();
-      if (existingStore) {
-        throw new Error('Email já cadastrado');
-      }
-      const passwordHash = await hashPassword(password);
+  async function signIn(email: string, password: string) {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    return { error: error ? error.message : null };
+  }
 
-      const newStore: Store = {
-        name: storeName,
-        owner_email: email,
-        owner_password_hash: passwordHash,
-        is_active: true,
-        created_at: new Date().toISOString(),
-        api_key: crypto.randomUUID(),
-      };
-
-      const storeId = await db.stores.add(newStore);
-
-      const newUser: User = {
-        store_id: storeId,
-        name: 'Proprietário',
-        email: email,
-        role: 'owner',
-        password_hash: passwordHash,
-        is_active: true,
-        created_at: new Date().toISOString(),
-      };
-
-      await db.users.add(newUser);
-
-      return true;
-    } catch (error) {
-      console.error('Erro no registro:', error);
-      return false;
-    }
-  };
-
-  const login = async (email: string, password: string): Promise<boolean> => {
-    try {
-      const normalizedEmail = email.trim().toLowerCase();
-      const foundUser =
-        (await db.users.where('email').equals(normalizedEmail).first()) ??
-        (await db.users.toArray()).find(u => (u.email || '').toLowerCase() === normalizedEmail);
-      if (!foundUser || foundUser.is_active === false) return false;
-
-      const foundStore = await db.stores.get(Number(foundUser.store_id));
-      if (!foundStore || !foundStore.is_active) return false;
-
-      const isValid = await verifyPassword(password, foundUser.password_hash || '');
-      if (!isValid) return false;
-
-      setUser(foundUser);
-      setStore(foundStore);
-      localStorage.setItem('pdv_user', JSON.stringify(foundUser));
-      localStorage.setItem('pdv_store', JSON.stringify(foundStore));
-
-      return true;
-    } catch (error) {
-      console.error('Erro no login:', error);
-      return false;
-    }
-  };
-
-  const logout = () => {
-    setUser(undefined);
-    setStore(undefined);
-    localStorage.removeItem('pdv_user');
-    localStorage.removeItem('pdv_store');
-  };
+  async function signOut() {
+    await supabase.auth.signOut();
+    setProfile(null);
+  }
 
   return (
-    <AuthContext.Provider value={{ user, store, login, logout, register, isAuthenticated: !!user, loading }}>
+    <AuthContext.Provider
+      value={{
+        session,
+        user: session?.user ?? null,
+        profile,
+        loading,
+        signIn,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
-};
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth deve ser usado dentro de AuthProvider');
+  return ctx;
+}
