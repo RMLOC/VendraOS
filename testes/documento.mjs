@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+const result = await build({entryPoints:['src/utils/documentType.ts'],bundle:true,write:false,format:'esm'});
+const {identifyDocument} = await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
+assert.deepEqual(identifyDocument(''),{digits:'',valid:true});
+assert.equal(identifyDocument('123.456.789-01').type,'cpf');
+assert.equal(identifyDocument('12.345.678/0001-90').type,'cnpj');
+assert.equal(identifyDocument('123').valid,false);
+assert.equal(identifyDocument('abc12345678901').valid,false);
+console.log('Identificação automática verificada.');

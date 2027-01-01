@@ -1,0 +1,80 @@
+<svg viewBox="0 0 1440 900" xmlns="http://www.w3.org/2000/svg">
+  <!-- Desktop PDV - Dashboard Vendra OS -->
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" fill="#f8fafc"/>
+      <stop offset="1" fill="#f1f5f9"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" fill="#ffffff"/>
+      <stop offset="1" fill="#f8fafc"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1440" height="900" fill="url(#bgGrad)"/>
+
+  <!-- Header -->
+  <rect x="0" y="0" width="1440" height="64" fill="#1e293b"/>
+  <text x="32" y="40" fill="white" font-family="Inter, sans-serif" font-size="24" font-weight="600">Vendra OS</text>
+  <text x="500" y="36" fill="#94a3b8" font-family="Inter, sans-serif" font-size="14">dashboard</text>
+
+  <!-- Store badge -->
+  <rect x="1320" y="16" width="100" height="32" rx="8" fill="#334155"/>
+  <text x="1330" y="36" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="12" font-weight="500">Loja 01</text>
+
+  <!-- Stats Row -->
+  <rect x="32" y="88" width="480" height="120" rx="12" fill="url(#cardGrad)" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="48" y="128" fill="#64748b" font-family="Inter, sans-serif" font-size="12">Vendas (hoje)</text>
+  <text x="48" y="158" fill="#1e293b" font-family="Inter, sans-serif" font-size="28" font-weight="600">142</text>
+  <rect x="48" y="168" width="80" height="4" fill="#3b82f6"/>
+
+  <rect x="552" y="88" width="200" height="120" rx="12" fill="url(#cardGrad)" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="566" y="128" fill="#64748b" font-family="Inter, sans-serif" font-size="12">Receita</text>
+  <text x="566" y="158" fill="#1e293b" font-family="Inter, sans-serif" font-size="28" font-weight="600">R$ 8.450,00</text>
+  <rect x="566" y="168" width="160" height="4" fill="#10b981"/>
+
+  <rect x="800" y="88" width="200" height="120" rx="12" fill="url(#cardGrad)" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="814" y="128" fill="#64748b" font-family="Inter, sans-serif" font-size="12">Itens</text>
+  <text x="814" y="158" fill="#1e293b" font-family="Inter, sans-serif" font-size="28" font-weight="600">287</text>
+  <rect x="814" y="168" width="80" height="4" fill="#8b5cf6"/>
+
+  <rect x="1032" y="88" width="368" height="120" rx="12" fill="url(#cardGrad)" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="1046" y="128" fill="#64748b" font-family="Inter, sans-serif" font-size="12">Estoque crítico</text>
+  <text x="1046" y="158" fill="#ef4444" font-family="Inter, sans-serif" font-size="28" font-weight="600">8</text>
+  <rect x="1046" y="168" width="48" height="4" fill="#ef4444"/>
+
+  <!-- Main Cards -->
+  <rect x="32" y="228" width="1376" height="320" rx="12" fill="url(#cardGrad)" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="48" y="262" fill="#64748b" font-family="Inter, sans-serif" font-size="14" font-weight="500">Status do Sistema</text>
+
+  <!-- Status items -->
+  <rect x="48" y="280" width="200" height="40" rx="8" fill="#f0f9ff"/>
+  <text x="66" y="308" fill="#0c4a6e" font-family="Inter, sans-serif" font-size="12">Sincronização: 12 pendentes</text>
+
+  <rect x="280" y="280" width="200" height="40" rx="8" fill="#f0fdf4"/>
+  <rect x="284" y="284" width="16" height="16" fill="#22c55e"/>
+  <text x="310" y="308" fill="#14532d" font-family="Inter, sans-serif" font-size="12">Online</text>
+
+  <rect x="520" y="280" width="200" height="40" rx="8" fill="#fffbeb"/>
+  <text x="538" y="308" fill="#78350f" font-family="Inter, sans-serif" font-size="12">Internet: 4.2ms</text>
+
+  <rect x="760" y="280" width="200" height="40" rx="8" fill="#fef2f2"/>
+  <rect x="764" y="284" width="16" height="16" fill="#ef4444"/>
+  <text x="790" y="308" fill="#991b1b" font-family="Inter, sans-serif" font-size="12">Database offline</text>
+
+  <!-- Quick Actions -->
+  <text x="48" y="340" fill="#64748b" font-family="Inter, sans-serif" font-size="14" font-weight="500">Ações rápidas</text>
+
+  <button rx="8" cx="48" cy="360" width="280" height="56" fill="#059669"/>
+  <text x="188" y="392" fill="white" font-family="Inter, sans-serif" font-size="16" font-weight="500">➕ Nova Venda</text>
+
+  <button rx="8" cx="372" cy="360" width="200" height="56" fill="#f59e0b"/>
+  <text x="472" y="392" fill="white" font-family="Inter, sans-serif" font-size="16" font-weight="500">📦 Estoque</text>
+
+  <button rx="8" cx="600" cy="360" width="200" height="56" fill="#3b82f6"/>
+  <text x="700" y="392" fill="white" font-family="Inter, sans-serif" font-size="16" font-weight="500">💰 Caixa</text>
+
+  <button rx="8" cx="828" cy="360" width="200" height="56" fill="#8b5cf6"/>
+  <text x="928" y="392" fill="white" font-family="Inter, sans-serif" font-size="16" font-weight="500">📊 Relatórios</text>
+</svg>

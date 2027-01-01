@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+const js=ts.transpileModule(readFileSync('src/utils/operationInsights.ts','utf8'),
+  {compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const {localDateKey,deliveryState,reorderQuantity}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+assert.equal(localDateKey(new Date(2027,0,3)),'2027-01-03');
+const today='2027-01-03';
+assert.equal(deliveryState({status:'pending',estimated_delivery:'2027-01-02'},today),'overdue');
+assert.equal(deliveryState({status:'in_progress',estimated_delivery:today},today),'today');
+assert.equal(deliveryState({status:'pending',estimated_delivery:'2027-01-04'},today),'upcoming');
+assert.equal(deliveryState({status:'completed',estimated_delivery:'2027-01-02'},today),'none');
+assert.equal(deliveryState({status:'cancelled',estimated_delivery:today},today),'none');
+assert.equal(deliveryState({status:'pending'},today),'none');
+assert.equal(deliveryState({status:'pending',estimated_delivery:'sem data'},today),'none');
+assert.equal(reorderQuantity(3,5),7);
+assert.equal(reorderQuantity(5,5),5);
+assert.equal(reorderQuantity(6,5),0);
+assert.equal(reorderQuantity(0,0),1);
+assert.equal(reorderQuantity(NaN,5),0);
+console.log('Testes de prazos e reposição concluídos.');

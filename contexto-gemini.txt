@@ -1,0 +1,55 @@
+﻿=== PACKAGE.JSON ===
+{
+  "name": "pdv-pro",
+  "version": "1.0.0",
+  "description": "PDV Pro - Sistema de Ponto de Venda multi-tenant",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint src --ext .ts,.tsx",
+    "start": "vite preview"
+  },
+  "dependencies": {
+    "dexie": "^4.0.0",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "react-router-dom": "^6.23.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "autoprefixer": "^10.4.0",
+    "eslint": "^8.57.0",
+    "eslint-config-prettier": "^9.0.0",
+    "postcss": "^8.4.0",
+    "prettier": "^3.3.0",
+    "tailwindcss": "^3.4.0",
+    "typescript": "^5.5.0",
+    "vite": "^5.3.0"
+  },
+  "keywords": ["pdv", "pos", "point-of-sale", "retail"],
+  "author": "PDV Pro",
+  "license": "ISC"
+}
+=== GERAR STANDALONE ===
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const dir = 'standalone-build';
+let html = readFileSync(join(dir, 'index.html'), 'utf8');
+html = html.replace(/<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/g, (_, src) => {
+  const js = readFileSync(join(dir, src), 'utf8').replace(/<\/script/gi, '<\\/script');
+  return '<script type="module">' + js + '</script>';
+});
+html = html.replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g, (_, href) => {
+  return '<style>' + readFileSync(join(dir, href), 'utf8') + '</style>';
+});
+html = html.replace(/<link rel="icon"[^>]*>/g, '');
+writeFileSync('Abrir-Vendra.html', html);
+console.log('Arquivo Abrir-Vendra.html gerado.');
+
+=== ARQUIVOS (SRC / TESTES / STANDALONE / RAIZ) ===
+.env.example .gitignore Abrir-Vendra.html CHANGELOG.md CLAUDE.md COMEÇAR_AQUI.md EXECUTIVE_SUMMARY.md gerar-standalone.mjs GUIA-LOCAL.md IMPLEMENTATION_SUMMARY.md index.html INDICE_DOCUMENTACAO.md Iniciar-Vendra.cmd MUDANCAS_IMPLEMENTADAS.md package-lock.json package.json PLANO-COMERCIAL.md postcss.config.js README.md RESUMO_FINAL.md tailwind.config.ts TESTE_RAPIDO.md TEST_CHECKLIST.md tsconfig.json tsconfig.node.json vercel.json VERIFICACAO_FINAL.md vite.config.ts vite.standalone.config.ts propostas\config-01-visao-geral.svg propostas\config-02-equipe.svg propostas\config-03-adicionar-funcionario.svg propostas\equipe-04-convites.svg propostas\equipe-05-convidar.svg propostas\gerar-centrais.py propostas\gerar-opcoes.py propostas\login-02-atelier.svg propostas\login-03-aurora.svg propostas\login-04-pulso.svg propostas\login-05-esmeralda.svg propostas\login-06-obsidiana.svg propostas\login-07-aurora.svg propostas\login-vendra-desktop.svg propostas\login-vendra-mobile.svg public\favicon.svg referencia-antiga\cartStore.ts referencia-antiga\features\cash\CashFeature.tsx referencia-antiga\features\customers\CustomersFeature.tsx referencia-antiga\features\dashboard\DashboardFeature.tsx referencia-antiga\features\inventory\InventoryFeature.tsx referencia-antiga\features\orders\OrdersFeature.tsx referencia-antiga\features\pos\POSFeature.tsx src\App.tsx src\index.css src\main.tsx src\components\Brand.tsx src\components\Layout.tsx src\components\MonthlyGoal.tsx src\components\ReceiptPrintPage.tsx src\components\shell.css src\components\StatsCard.tsx src\components\StoreManager.tsx src\components\thermal.css src\components\ThermalPreview.tsx src\components\workspace.css src\components\WorkspaceUI.tsx src\components\mocks\DashboardMockup.svg src\components\receipt\Receipt80mm.tsx src\config\app.ts src\config\constants.ts src\config\routes.tsx src\features\cash\CashFeature.tsx src\features\customers\CustomersFeature.tsx src\features\dashboard\DashboardFeature.tsx src\features\inventory\InventoryFeature.tsx src\features\orders\OrdersFeature.tsx src\features\pos\POSFeature.tsx src\hooks\useAuth.tsx src\hooks\useDatabase.ts src\hooks\useSync.ts src\lib\db.ts src\lib\orderFinance.ts src\lib\saleOperations.ts src\pages\CashPage.tsx src\pages\CustomersPage.tsx src\pages\DashboardPage.tsx src\pages\FinancePage.tsx src\pages\InventoryPage.tsx src\pages\login-themes.css src\pages\LoginPage.tsx src\pages\OrdersPage.tsx src\pages\POSPage.tsx src\pages\RegisterPage.tsx src\pages\ReportsPage.tsx src\pages\SalesHistoryPage.tsx src\pages\settings.css src\pages\SettingsPage.tsx src\pages\StoreRegistrationPage.tsx src\types\index.ts src\utils\barcode.ts src\utils\cashMath.ts src\utils\closeOnBackdrop.ts src\utils\documentType.ts src\utils\finance.ts src\utils\formatters.ts src\utils\moneyInput.ts src\utils\operationInsights.ts src\utils\printer.ts src\utils\saleMath.ts src\utils\salesAnalytics.ts src\utils\storeProfile.ts src\utils\validators.ts standalone-build\favicon.svg standalone-build\index.html standalone-build\assets\index-BQnJ9Yh6.js standalone-build\assets\index-CbyN7urp.css testes\analytics.mjs testes\cadastro.mjs testes\checkout.mjs testes\configuracoes.mjs testes\documento.mjs testes\financeiro.mjs testes\operacao.mjs testes\telas.mjs

@@ -1,0 +1,52 @@
+.thermal-overlay { position:fixed; inset:0; z-index:100; display:grid; place-items:center; padding:16px; background:#101a2c99; color:#17243a; }
+.thermal-dialog { width:min(850px,100%); max-height:92dvh; overflow:auto; background:#fff; border:1px solid #dce4ef; border-radius:20px; box-shadow:0 20px 60px #101a2c40; }
+.thermal-dialog-head,.thermal-dialog-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 22px; }
+.thermal-dialog-head { border-bottom:1px solid #dce4ef; }
+.thermal-dialog-head small { color:#365cff; font-weight:700; font-size:11px; letter-spacing:1px; text-transform:uppercase; }
+.thermal-dialog-head h2 { font-size:23px; font-weight:700; margin:3px 0 0; }
+.thermal-close { font-size:24px; line-height:1; padding:8px; color:#53647d; }
+.thermal-dialog-body { display:grid; grid-template-columns:minmax(180px,1fr) minmax(0,1.4fr); }
+.thermal-settings { display:flex; flex-direction:column; gap:16px; padding:22px; }
+.thermal-settings label { display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:650; }
+.thermal-settings input,.thermal-settings select { width:100%; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; background:white; color:#17243a; font:inherit; }
+.thermal-settings p { font-size:12px; color:#596a81; line-height:1.5; }
+.thermal-stage { background:#e7edf5; padding:22px 10px; display:flex; justify-content:center; align-items:flex-start; overflow:auto; max-height:60vh; }
+.thermal-ticket { box-sizing:border-box; width:var(--paper-width,80mm); max-width:100%; padding:3mm; background:white; color:#000; font:12px/1.4 "Courier New",monospace; overflow-wrap:anywhere; }
+.thermal-stage .thermal-ticket { box-shadow:0 5px 18px #20314926; }
+.thermal-head { text-align:center; padding:1mm 0 3mm; border-bottom:1px dashed #000; }
+.thermal-store { font-size:19px; font-weight:800; line-height:1.15; }
+.thermal-title { font-size:14px; font-weight:700; margin-top:5px; text-transform:uppercase; }
+.thermal-meta { font-size:11px; margin-top:4px; }
+.thermal-section { padding:2mm 0; border-bottom:1px dashed #000; }
+.thermal-section h3 { font-size:11px; text-transform:uppercase; letter-spacing:.8px; font-weight:800; margin:0 0 4px; }
+.thermal-field { margin:3px 0; display:flex; flex-direction:column; }
+.thermal-field span { white-space:pre-wrap; }
+.thermal-field b,.thermal-item b { font-weight:700; }
+.thermal-item { margin:5px 0; }
+.thermal-item > div,.thermal-line,.thermal-total { display:flex; justify-content:space-between; gap:6px; }
+.thermal-line { margin:3px 0; }
+.thermal-total { border-top:2px solid #000; border-bottom:2px solid #000; padding:5px 0; margin:7px 0; font-size:15px; font-weight:800; }
+.thermal-signature { text-align:center; margin:9mm 0 3mm; font-size:11px; }
+.thermal-signature div { border-top:1px solid #000; margin:0 4mm 3px; }
+.thermal-footer { border-top:1px dashed #000; padding:3mm 0 1mm; margin-top:3mm; text-align:center; font-size:11px; }
+.thermal-compact .thermal-section { padding:1mm 0; }
+.thermal-compact .thermal-field { display:block; margin:2px 0; }
+.thermal-compact .thermal-field b:after { content:": "; }
+.thermal-compact .thermal-store { font-size:16px; }
+.thermal-dialog-actions { border-top:1px solid #dce4ef; justify-content:flex-end; }
+.thermal-dialog-actions button { padding:10px 16px; border:1px solid #cbd5e1; border-radius:9px; font-weight:650; }
+.thermal-dialog-actions .thermal-print-button { background:#365cff; border-color:#365cff; color:white; }
+.thermal-print { display:none; }
+@media(max-width:600px) {
+  .thermal-dialog-body { grid-template-columns:1fr; }
+  .thermal-settings { padding:14px; gap:9px; }
+  .thermal-stage { max-height:40vh; }
+}
+@media print {
+  @page { size:auto; margin:0; }
+  body:has(> .thermal-print) > :not(.thermal-print) { display:none!important; }
+  html,body { margin:0!important; padding:0!important; background:white!important; }
+  .thermal-print { display:block!important; width:var(--paper-width); margin:0; padding:0; }
+  .thermal-print .thermal-ticket { width:var(--paper-width); max-width:none; box-shadow:none; print-color-adjust:exact; }
+  .thermal-head,.thermal-total,.thermal-item,.thermal-signature { break-inside:avoid; }
+}

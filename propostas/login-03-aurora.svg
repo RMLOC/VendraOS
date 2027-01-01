@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="840" viewBox="0 0 1440 840"><defs>
+<linearGradient id="dark" x2="1" y2="1"><stop stop-color="#101e24"/><stop offset="1" stop-color="#27443e"/></linearGradient>
+<linearGradient id="mint" x2="1" y2="1"><stop stop-color="#c3f5d5"/><stop offset="1" stop-color="#51b99e"/></linearGradient>
+<linearGradient id="blue" x2="1" y2="1"><stop stop-color="#2439b6"/><stop offset="1" stop-color="#7288ff"/></linearGradient>
+<linearGradient id="sand" x2="1" y2="1"><stop stop-color="#e8d5bc"/><stop offset="1" stop-color="#b79876"/></linearGradient>
+<pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#8493a8" opacity=".25"/></pattern>
+<filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="12"/></filter>
+</defs><g font-family="Segoe UI,Arial,sans-serif">
+<rect width="1440" height="840" fill="url(#dark)"/>
+<g fill="none" stroke="#9bdec3" stroke-opacity=".18" stroke-width="2">
+<ellipse cx="720" cy="420" rx="720" ry="305" transform="rotate(-17 720 420)"/>
+<ellipse cx="720" cy="420" rx="670" ry="275" transform="rotate(-17 720 420)"/>
+<ellipse cx="720" cy="420" rx="620" ry="245" transform="rotate(-17 720 420)"/>
+<ellipse cx="720" cy="420" rx="570" ry="215" transform="rotate(-17 720 420)"/>
+</g>
+<path d="M74 442l142-232 142 232-142 232z" fill="url(#mint)" opacity=".85"/>
+<path d="M216 210l142 232-142-72-142 72z" fill="#b8ebce" opacity=".55"/>
+<path d="M216 370l80 72-80 132-80-132z" fill="#235549"/>
+<circle cx="410" cy="170" r="5" fill="#a6e8c9"/>
+<g transform="translate(43 35)"><rect width="42" height="42" rx="12" fill="#40977d"/><path d="M7 11h8l6 15 7-15h8L25 35h-8zM29 5h9l-3 4h-9z" fill="white"/><text x="53" y="31" fill="#e6fff3" font-size="29" font-weight="700" letter-spacing="-1.7">Vendra</text></g>
+<rect x="516" y="95" width="538" height="650" rx="27" fill="#091b15" opacity=".35" filter="url(#shadow)"/>
+<rect x="510" y="85" width="538" height="650" rx="25" fill="#fcfffd" stroke="#b2d7c6"/>
+<g transform="translate(550 169)">
+ <text x="0" y="18" font-size="12" font-weight="700" letter-spacing="2" fill="#247a62">ACESSO À LOJA</text>
+ <text x="0" y="65" font-size="37" font-weight="700" letter-spacing="-1.8" fill="#1c2940">Entrar no Vendra</text>
+ <text x="0" y="95" font-size="16" fill="#65738a">Entre para continuar na sua loja.</text>
+ <text x="0" y="149" font-size="15" font-weight="650" fill="#26334a">E-mail</text>
+ <rect y="162" width="458" height="50" rx="10" fill="#f8faff" stroke="#cbd5e2"/>
+ <text x="15" y="193" font-size="16" fill="#79879b">seu@email.com</text>
+ <text x="0" y="253" font-size="15" font-weight="650" fill="#26334a">Senha</text>
+ <rect y="266" width="458" height="50" rx="10" fill="#f8faff" stroke="#cbd5e2"/>
+ <text x="15" y="297" font-size="18" letter-spacing="3" fill="#687990">••••••••</text>
+ <path d="M415 291q11-13 22 0-11 13-22 0z" fill="none" stroke="#687990" stroke-width="1.7"/>
+ <circle cx="426" cy="291" r="3" fill="none" stroke="#687990" stroke-width="1.7"/>
+ <rect y="346" width="458" height="53" rx="11" fill="#247a62"/>
+ <text x="229.0" y="379" text-anchor="middle" font-size="17" font-weight="700" fill="white">Entrar na loja  →</text>
+ <text x="229.0" y="440" text-anchor="middle" font-size="13" fill="#69788c">Acesso fornecido pelo administrador</text>
+ </g>
+<text x="779" y="695" text-anchor="middle" font-size="13" fill="#76867e">Vendra · Gestão comercial</text>
+<text x="43" y="769" font-size="15" fill="#c1e3d1">Vendas · Ordens · Financeiro</text>
+</g></svg>
