@@ -198,6 +198,7 @@ export const InventoryPage: React.FC = () => {
     loadProducts();
     setShowForm(false);
     } catch (error) {
+      console.error('[InventoryPage] handleSave', error);
       setFormError(error instanceof Error ? error.message : 'Não foi possível salvar o produto.');
     } finally { setSaving(false); }
   };
