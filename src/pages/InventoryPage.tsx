@@ -147,7 +147,7 @@ export const InventoryPage: React.FC = () => {
     setSaving(true);
     try {
     await db.transaction('rw', [db.products, db.inventory], async () => {
-    const duplicate = await db.products.where('store_id').equals(store.id!).and(p =>
+    const duplicate = await db.products.where('store_id').equals(storeId).and(p =>
       p.is_active && p.id !== editingProduct?.id && p.sku.toLowerCase() === form.sku.trim().toLowerCase()).first();
     if (duplicate) throw new Error('Este código interno já está em uso na loja.');
     const catalog = await db.products.where('store_id').equals(storeId).toArray();
