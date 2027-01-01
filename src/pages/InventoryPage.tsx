@@ -44,10 +44,11 @@ export const InventoryPage: React.FC = () => {
 
   useEffect(() => { loadProducts(); }, [store?.id]);
 
-  const loadProducts = async () => {
-    if (!store?.id) return;
-    const prods = await db.products.where('store_id').equals(store.id).and(p => p.is_active).toArray();
-    const inventories = await db.inventory.where('store_id').equals(store.id).toArray();
+  const loadProducts = async (overrideStoreId?: any) => {
+    const activeStoreId = overrideStoreId ?? store?.id;
+    if (!activeStoreId) return;
+    const prods = await db.products.where('store_id').equals(activeStoreId).and(p => p.is_active).toArray();
+    const inventories = await db.inventory.where('store_id').equals(activeStoreId).toArray();
     const invMap: Record<number, number> = {};
     inventories.forEach(i => { if (i.product_id) invMap[i.product_id] = i.quantity; });
 
@@ -148,7 +149,7 @@ export const InventoryPage: React.FC = () => {
     try {
     await db.transaction('rw', [db.products, db.inventory], async () => {
     const duplicate = await db.products.where('store_id').equals(storeId).and(p =>
-      p.is_active && p.id !== editingProduct?.id && p.sku.toLowerCase() === form.sku.trim().toLowerCase()).first();
+      p.is_active && p.id !== editingProduct?.id && (p.sku ?? '').toLowerCase() === form.sku.trim().toLowerCase()).first();
     if (duplicate) throw new Error('Este código interno já está em uso na loja.');
     const catalog = await db.products.where('store_id').equals(storeId).toArray();
     const barcode = form.barcode.trim() || nextInternalBarcode(catalog.filter(p => p.id !== editingProduct?.id).map(p => p.barcode));
@@ -195,7 +196,7 @@ export const InventoryPage: React.FC = () => {
     }
     });
 
-    loadProducts();
+    try { await loadProducts(storeId); } catch (loadErr) { console.error('[InventoryPage] loadProducts', loadErr); }
     setShowForm(false);
     } catch (error) {
       console.error('[InventoryPage] handleSave', error);
