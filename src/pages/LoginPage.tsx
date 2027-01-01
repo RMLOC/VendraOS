@@ -45,7 +45,7 @@ export const LoginPage: React.FC = () => {
         setError('Credenciais inválidas. Tente novamente.');
       }
     } catch {
-      setError('Ocorreu um erro. Tente novamente.');
+      setError(err?.message || 'Ocorreu um erro. Tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -85,7 +85,7 @@ export const LoginPage: React.FC = () => {
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
-              placeholder="rcadmin@gmail.com"
+              placeholder="Digite seu e-mail"
               required
               autoComplete="username"
             />
