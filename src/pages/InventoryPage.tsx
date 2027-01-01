@@ -1,4 +1,4 @@
-import { nextInternalBarcode, generateSkuCode } from '../utils/barcode';
+import { nextInternalBarcode, generateSkuCode, eanCheckDigit } from '../utils/barcode';
 import { closeOnBackdrop } from '../utils/closeOnBackdrop';
 import React, { useState, useEffect } from 'react';
 import { db } from '../lib/db';
@@ -84,14 +84,24 @@ export const InventoryPage: React.FC = () => {
     setShowForm(true);
   };
 
+    const buildFallbackBarcode = () => {
+    const base = '20' + String(Date.now()).slice(-10).padStart(10, '0');
+    return base + eanCheckDigit(base);
+  };
+
   const generateBarcode = async () => {
-    if (store?.id == null) return;
     try {
-      const all = await db.products.where('store_id').equals(store.id).toArray();
-      setForm(previous => ({ ...previous, barcode: nextInternalBarcode(all.filter(p => p.id !== editingProduct?.id).map(p => p.barcode)) }));
+      const existing = store?.id != null
+        ? (await db.products.where('store_id').equals(store.id).toArray())
+            .filter(item => item.id !== editingProduct?.id)
+            .map(item => item.barcode)
+        : [];
+      const nextCode = nextInternalBarcode(existing);
+      setForm(previous => ({ ...previous, barcode: nextCode }));
       setFormError('');
     } catch {
-      setFormError('Não foi possível gerar o código de barras.');
+      setForm(previous => ({ ...previous, barcode: buildFallbackBarcode() }));
+      setFormError('');
     }
   };
 
