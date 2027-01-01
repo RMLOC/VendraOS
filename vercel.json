@@ -1,19 +1,5 @@
-{
-    "version":  2,
-    "builds":  [
-                   {
-                       "src":  "package.json",
-                       "use":  "@vercel/static-build",
-                       "config":  {
-                                      "distDir":  "dist",
-                                      "prepare":  "npm run build"
-                                  }
-                   }
-               ],
-    "routes":  [
-                   {
-                       "src":  "/(.*)",
-                       "dest":  "/index.html"
-                   }
-               ]
+﻿{
+"rewrites": [
+{ "source": "/((?!assets/|.*\\..*).*)", "destination": "/index.html" }
+]
 }
