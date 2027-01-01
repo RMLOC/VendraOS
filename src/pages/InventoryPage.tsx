@@ -115,6 +115,14 @@ export const InventoryPage: React.FC = () => {
     void handleSave();
   };
 
+  const resolveStoreId = async (): Promise<number | null> => {
+    if (store?.id != null) return store.id;
+    const profileStoreId = (profile as { store_id?: number | null } | null)?.store_id;
+    if (profileStoreId != null) return profileStoreId;
+    const firstStore = await db.stores.toCollection().first().catch(() => undefined);
+    return firstStore?.id ?? null;
+  };
+
   const handleSave = async () => {
     if (saving) return;
     if (store?.id == null) { setFormError('Loja n?o identificada. Recarregue a p?gina e tente novamente.'); return; }
