@@ -40,7 +40,7 @@ export const InventoryPage: React.FC = () => {
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
-  const { store } = useAuth();
+  const { store, profile } = useAuth();
 
   useEffect(() => { loadProducts(); }, [store?.id]);
 
@@ -125,8 +125,9 @@ export const InventoryPage: React.FC = () => {
 
   const handleSave = async () => {
     if (saving) return;
-    if (store?.id == null) { setFormError('Loja n?o identificada. Recarregue a p?gina e tente novamente.'); return; }
-    const storeId = store.id;
+    const resolvedStoreId = await resolveStoreId();
+    if (resolvedStoreId == null) { setFormError('Loja n?o identificada. Recarregue a p?gina e tente novamente.'); return; }
+    const storeId = resolvedStoreId as any;
     setFormError('');
     if (!form.name.trim() || !form.sku.trim()) { setFormError('Informe o nome e o código interno.'); return; }
     if (!form.sale_price || !Number.isFinite(Number(form.sale_price)) || Number(form.sale_price) <= 0 ||
