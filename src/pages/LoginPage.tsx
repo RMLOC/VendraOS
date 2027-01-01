@@ -44,8 +44,9 @@ export const LoginPage: React.FC = () => {
       if (!success) {
         setError('Credenciais inválidas. Tente novamente.');
       }
-    } catch {
-      setError(err?.message || 'Ocorreu um erro. Tente novamente.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Ocorreu um erro. Tente novamente.';
+      setError(message);
     } finally {
       setLoading(false);
     }
