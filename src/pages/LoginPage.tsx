@@ -22,7 +22,7 @@ export const LoginPage: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [theme, setTheme] = useState<'esmeralda' | 'obsidiana' | 'aurora'>('esmeralda');
-  const { login, isAuthenticated } = useAuth();
+  const { signIn, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -40,9 +40,9 @@ export const LoginPage: React.FC = () => {
     setError('');
     setLoading(true);
     try {
-      const success = await login(email.trim(), password);
-      if (!success) {
-        setError('Credenciais inválidas. Tente novamente.');
+      const { error: authError } = await signIn(email.trim(), password);
+      if (authError) {
+        setError(authError);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Ocorreu um erro. Tente novamente.';
