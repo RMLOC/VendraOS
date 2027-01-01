@@ -1,4 +1,5 @@
 import { db } from './db';
+import { queueRemoteUpsert } from './syncBridge';
 import type { Sale } from '../types';
 import { saleTotals, cents } from '../utils/saleMath';
 
@@ -33,6 +34,7 @@ export async function recordSale(storeId: number, userId: number, items: Checkou
       change_amount: method === 'cash' && received != null ? Math.max(0, cents(received)-cents(totals.total))/100 : undefined,
       created_at: now, sync_status: 'pending' };
     const id = await db.sales.add(sale);
+    await queueRemoteUpsert({ table: 'sales', localId: id, storeId, payload: { ...sale, id, updated_at: new Date().toISOString() } });
     for (const i of items) await db.sale_items.add({ sale_id: id, product_id: i.product_id, quantity: i.quantity,
       unit_price: i.unit_price, discount: i.discount, total: (cents(i.unit_price)*i.quantity - Math.round(cents(i.unit_price)*i.quantity*i.discount/100))/100,
       description: i.name });
@@ -63,6 +65,7 @@ export async function cancelSale(storeId: number, userId: number, saleId: number
       await db.inventory.update(inv.id, { quantity: inv.quantity + item.quantity, last_movement_at: now });
     }
     await db.sales.update(saleId, { status: 'cancelled', cancelled_at: now });
+    await queueRemoteUpsert({ table: 'sales', localId: saleId, storeId, payload: { id: saleId, status: 'cancelled', cancelled_at: now, updated_at: now } });
     if (registerId != null) await db.cash_transactions.add({ cash_register_id: registerId, sale_id: saleId,
       type: 'withdrawal', amount: sale.total, description: 'Devolução da venda #' + saleId, created_at: now });
     await db.audit_logs.add({ store_id: storeId, user_id: userId, action: 'sale.cancelled', table: 'sales',
