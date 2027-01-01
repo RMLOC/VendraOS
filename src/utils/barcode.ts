@@ -15,3 +15,11 @@ export function nextInternalBarcode(existing: (string | undefined)[]): string {
 export function isEan13(value: string): boolean {
   return /^\d{13}$/.test(value) && eanCheckDigit(value.slice(0,12)) === value[12];
 }
+
+export function generateSkuCode(name: string, category = ''): string {
+  const clean = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const parts = [...clean(name), ...clean(category)];
+  const prefix = (parts.slice(0, 3).map(p => p.slice(0, 3)).join('-') || 'PRD');
+  const suffix = String(Math.floor(1000 + Math.random() * 9000));
+  return prefix + '-' + suffix;
+}

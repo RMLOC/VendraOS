@@ -1,4 +1,4 @@
-import { nextInternalBarcode } from '../utils/barcode';
+import { nextInternalBarcode, generateSkuCode } from '../utils/barcode';
 import { closeOnBackdrop } from '../utils/closeOnBackdrop';
 import React, { useState, useEffect } from 'react';
 import { db } from '../lib/db';
@@ -36,6 +36,7 @@ export const InventoryPage: React.FC = () => {
   const [criticalOnly, setCriticalOnly] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
+  const [skuMode, setSkuMode] = useState<'auto' | 'manual'>('manual');
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -328,7 +329,11 @@ export const InventoryPage: React.FC = () => {
                   <div className="field">
                     <label className="text-xs font-semibold text-muted-foreground">Código de barras</label>
                     <input value={form.barcode} onChange={e => setForm({ ...form, barcode: e.target.value })} placeholder="Leia ou digite o código" className="w-full p-2.5 rounded-md bg-background border border-input outline-none focus:ring-2 focus:ring-primary font-mono text-xs" />
-                    <button type="button" onClick={generateBarcode} className="text-xs text-primary font-semibold mt-1">Gerar código interno</button>
+                    <div className="flex items-center gap-3 mt-1 flex-wrap">
+    <button type="button" onClick={generateBarcode} className="text-xs text-primary font-semibold">Gerar código de barras</button>
+    <button type="button" onClick={() => { setSkuMode('auto'); setForm(prev => ({ ...prev, sku: generateSkuCode(prev.name, prev.category) })); }} className="text-xs text-primary font-semibold">SKU automático</button>
+    <button type="button" onClick={() => setSkuMode('manual')} className={skuMode === 'manual' ? 'text-xs font-semibold underline' : 'text-xs text-muted-foreground'}>SKU manual</button>
+  </div>
                     <small className="text-muted-foreground">Se ficar vazio, será gerado ao salvar.</small>
                   </div>
                   <div className="field">
