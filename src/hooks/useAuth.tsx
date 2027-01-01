@@ -80,8 +80,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
-    await supabase.auth.signOut();
-    setProfile(null);
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      // ignora erro de rede/sessao ao encerrar localmente
+    } finally {
+      setProfile(null);
+    }
   }
 
   return (

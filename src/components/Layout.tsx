@@ -16,7 +16,7 @@ const groups: {label:string; items:{id:string;label:string;icon:BrandIconName;ke
   {label:'Gestão',items:[{id:'finance',label:'Financeiro',icon:'finance'},{id:'reports',label:'Resultados',icon:'reports'},{id:'team',label:'Equipe',icon:'customers'},{id:'settings',label:'Configurações',icon:'settings'}]},
 ];
 export const Layout: React.FC<LayoutProps> = ({activeTab,setActiveTab,children}) => {
-  const {user,store,logout}=useAuth();
+  const {user,store,signOut}=useAuth();
   const navigate=useNavigate();
   const [menuOpen,setMenuOpen]=useState(false);
   useEffect(()=>{
@@ -43,7 +43,7 @@ export const Layout: React.FC<LayoutProps> = ({activeTab,setActiveTab,children})
       <div className="app-account">
         <div className="app-avatar">{(store?.name || 'VL').slice(0,2).toUpperCase()}</div>
         <div className="app-account-name"><strong>{store?.name || 'Loja'}</strong><small>{role}</small></div>
-        <button aria-label="Sair" title="Sair" onClick={()=>{logout();navigate('/');}}><BrandIcon name="logout" size={19}/></button>
+        <button aria-label="Sair" title="Sair" onClick={async()=>{try{await signOut();}finally{navigate('/',{replace:true});}}}><BrandIcon name="logout" size={19}/></button>
       </div>
     </aside>
     <main className="app-content">
